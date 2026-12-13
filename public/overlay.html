@@ -1,0 +1,39 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIVE OVERLAY</title>
+<style>
+body{background:transparent;color:white;font-family:Arial;text-shadow:0 2px 5px black}
+.box{background:#170d28dd;border:2px solid #d9b56b;border-radius:20px;padding:20px;max-width:500px}
+h2{color:#f4d48b}
+#question,#answer{white-space:pre-wrap;font-size:20px}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>🔮 TIỆM BÓI HUYỀN BÍ</h2>
+<div id="question">Đang chờ khách đặt câu hỏi...</div>
+<hr>
+<div id="answer"></div>
+</div>
+<script>
+const question=document.getElementById("question");
+const answer=document.getElementById("answer");
+const protocol=location.protocol==="https:"?"wss:":"ws:";
+const socket=new WebSocket(protocol+"//"+location.host);
+socket.onmessage=e=>{
+ const d=JSON.parse(e.data);
+ if(d.type==="state" && d.currentGuest){
+  question.textContent="👤 "+d.currentGuest.name+": "+d.currentGuest.question;
+ }
+ if(d.type==="answer"){
+  question.textContent="👤 "+d.guest.name+": "+d.guest.question;
+  answer.textContent="✨ Thầy bói: "+d.answer;
+ }
+};
+</script>
+</body>
+</html>
