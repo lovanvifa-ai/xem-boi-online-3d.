@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADMIN - XEM BÓI ONLINE</title>
+<style>
+body{background:#100b1c;color:white;font-family:Arial;padding:20px}
+main{max-width:650px;margin:25px auto;background:#211832;padding:25px;border-radius:18px;border:1px solid #a77cff}
+h1{color:#e8c77c;text-align:center}
+input,button{width:100%;padding:14px;margin:9px 0;border-radius:10px;box-sizing:border-box}
+input{background:#100b1c;color:white;border:1px solid #8061a6}
+button{background:#bd8aef;border:0;font-weight:bold;cursor:pointer}
+#queue,#current,#answer{background:#140f20;padding:15px;border-radius:10px;margin-top:12px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<h1>🔮 BẢNG ĐIỀU KHIỂN</h1>
+<input id="password" type="password" placeholder="Mật khẩu Admin">
+<button onclick="refresh()">Kết nối bảng điều khiển</button>
+<div id="current">Chưa có khách đang hỏi.</div>
+<button onclick="nextGuest()">👤 GỌI KHÁCH TIẾP THEO</button>
+<button onclick="answerGuest()">✨ AI TRẢ LỜI CÂU HỎI</button>
+<div id="answer"></div>
+<h3>📜 Hàng chờ khách</h3>
+<div id="queue"></div>
+</main>
+<script>
+let guest=null;
+function headers(){
+ return {"Content-Type":"application/json","x-admin-password":document.getElementById("password").value};
+}
+async function refresh(){
+ try{
+  const r=await fetch("/api/state");
+  const d=await r.json();
+  guest=d.currentGuest;
+  document.getElementById("current").textContent=guest?
+   "Khách: "+guest.name+"\nCâu hỏi: "+guest.question:
+   "Chưa có khách đang hỏi.";
+  document.getElementById("queue").textContent=d.queue.length?
+   d.queue.map((x,i)=>(i+1)+". "+x.name+": "+x.question).join("\n"):
+   "Chưa có khách trong hàng chờ.";
+ }catch(e){alert("Không kết nối được máy chủ.");}
+}
+async function nextGuest(){
+ const r=await fetch("/api/admin/next",{method:"POST",headers:headers()});
+ const d=await r.json();
+ if(!r.ok)return alert(d.error);
+ guest=d.currentGuest;
+ document.getElementById("answer").textContent="";
+ refresh();
+}
+async function answerGuest(){
+ if(!guest)return alert("Chưa có khách.");
+ document.getElementById("answer").textContent="AI đang suy nghĩ...";
+ const r=await fetch("/api/admin/answer",{method:"POST",headers:headers()});
+ const d=await r.json();
+ document.getElementById("answer").textContent=d.answer||d.error;
+}
+setInterval(refresh,5000);
+</script>
+</body>
+</html>
