@@ -1,0 +1,62 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XEM BÓI ONLINE 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#34205e,#090713 75%);color:#fff;font-family:Arial,sans-serif;min-height:100vh;padding:20px}
+main{max-width:650px;margin:30px auto;background:#171126;border:1px solid #a77cff;border-radius:22px;padding:25px;box-shadow:0 0 35px #7744aa55}
+h1{text-align:center;color:#e7c77b;font-size:30px}
+.orb{margin:25px auto;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#bb8cff 15%,#462078 55%,#100a20);box-shadow:0 0 35px #a66cff;display:grid;place-items:center;font-size:55px;animation:glow 3s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 65px #d5a5ff;transform:scale(1.04)}}
+p{text-align:center;color:#d4c8e8}
+input,textarea,button{width:100%;padding:15px;margin:9px 0;border-radius:12px;border:1px solid #8061a6;font-size:16px}
+input,textarea{background:#0d0a18;color:white}
+textarea{height:110px;resize:vertical}
+button{background:linear-gradient(90deg,#9a5bda,#e1b76d);color:#170e24;font-weight:bold;border:0;cursor:pointer}
+#result{padding:15px;background:#251b36;border-radius:12px;margin-top:15px;white-space:pre-wrap}
+.small{font-size:13px;color:#a99bbd}
+</style>
+</head>
+<body>
+<main>
+<h1>🔮 TIỆM BÓI HUYỀN BÍ</h1>
+<div class="orb">🔮</div>
+<p>Hãy đặt câu hỏi, thầy bói AI sẽ giải đáp cho bạn!</p>
+<form id="askForm">
+<input id="name" placeholder="Tên hoặc biệt danh của bạn">
+<textarea id="question" placeholder="Nhập câu hỏi muốn hỏi thầy bói..." required></textarea>
+<button type="submit">✨ GỬI CÂU HỎI</button>
+</form>
+<div id="result">Câu hỏi của bạn sẽ được đưa vào hàng chờ.</div>
+<p class="small">Nội dung xem bói chỉ nhằm mục đích giải trí.</p>
+</main>
+<script>
+const form=document.getElementById("askForm");
+const result=document.getElementById("result");
+form.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const question=document.getElementById("question").value.trim();
+ const name=document.getElementById("name").value.trim();
+ if(!question)return;
+ result.textContent="🔮 Đang gửi câu hỏi...";
+ try{
+  const r=await fetch("/api/ask",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({name,question})
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||"Không gửi được");
+  result.textContent="✨ Đã gửi câu hỏi thành công! Bạn hãy chờ thầy bói trả lời.";
+  document.getElementById("question").value="";
+ }catch(err){
+  result.textContent="Lỗi: "+err.message;
+ }
+});
+</script>
+</body>
+</html>
