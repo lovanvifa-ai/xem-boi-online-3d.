@@ -1,199 +1,212 @@
 
-const express = require("express");
-const http = require("http");
-const WebSocket = require("ws");
-const OpenAI = require("openai");
+import express from "express";
+import OpenAI from "openai";
+import path from "path";
+import { fileURLToPath } from "url";
 
 const app = express();
-const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
+const PORT = process.env.PORT || 10000;
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 app.use(express.json({ limit: "20kb" }));
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
 
-const PORT = process.env.PORT || 10000;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const openai = process.env.OPENAI_API_KEY
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || "missing"
-});
+const MODEL = process.env.OPENAI_MODEL || "gpt-6.3-astra";
 
-let queue = [];
-let currentGuest = null;
-let answered = [];
+// Lưu lịch sử trong bộ nhớ máy chủ
+const answerHistory = [];
+const questionHistory = new Map();
+const MAX_HISTORY = 100;
 
-function broadcast(data) {
-  const message = JSON.stringify(data);
-  wss.clients.forEach(client => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(message);
-    }
-  });
+// Hàng chờ xử lý AI
+let queueTail = Promise.resolve();
+
+function enqueue(task) {
+  const result = queueTail.then(task, task);
+  queueTail = result.catch(() => {});
+  return result;
 }
 
-function isAdmin(req) {
-  return ADMIN_PASSWORD &&
-    req.headers["x-admin-password"] === ADMIN_PASSWORD;
+function normalize(text) {
+  return String(text)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
 }
 
-function sendState(res) {
+function saveHistory(item) {
+  answerHistory.push(item);
+  if (answerHistory.length > MAX_HISTORY) {
+    answerHistory.shift();
+  }
+}
+
+app.get("/api/status", (req, res) => {
   res.json({
     ok: true,
-    queue,
-    currentGuest,
-    answered
-  });
-}
-
-app.get("/health", (req, res) => {
-  res.json({ ok: true, service: "XEM BOI ONLINE 3D" });
-});
-
-app.get("/api/state", (req, res) => {
-  sendState(res);
-});
-
-// Chưa có quà được xác minh: không cấp lượt miễn phí.
-app.post("/api/ask", (req, res) => {
-  return res.status(403).json({
-    ok: false,
-    error: "Bạn cần gửi quà TikTok và được hệ thống xác nhận trước khi đặt câu hỏi."
+    server: "online",
+    aiStatus: openai ? "AI đã cấu hình API" : "Thiếu OPENAI_API_KEY",
+    tiktokStatus:
+      "Máy chủ đang hoạt động; cần cấu hình cầu nối TikTok LIVE riêng.",
+    waiting: 0,
+    history: answerHistory.length
   });
 });
 
-// API nội bộ để thêm khách sau khi kết nối nguồn quà đã xác minh.
-// Không mở quyền thêm lượt công khai.
-app.post("/api/gifts/verified", (req, res) => {
-  if (!isAdmin(req)) {
-    return res.status(401).json({ error: "Không có quyền." });
-  }
-
-  const giftEventId = String(req.body.giftEventId || "").trim();
-  const name = String(req.body.name || "Khách bí ẩn").trim();
-  const giftName = String(req.body.giftName || "Quà TikTok").trim();
-  const question = String(req.body.question || "").trim();
-
-  if (!giftEventId) {
-    return res.status(400).json({ error: "Thiếu mã sự kiện quà." });
-  }
-
-  if (queue.some(x => x.giftEventId === giftEventId) ||
-      (currentGuest && currentGuest.giftEventId === giftEventId) ||
-      answered.some(x => x.giftEventId === giftEventId)) {
-    return res.status(409).json({ error: "Quà này đã được xử lý." });
-  }
-
-  const guest = {
-    id: Date.now().toString(),
-    giftEventId,
-    name: name.slice(0, 40),
-    giftName: giftName.slice(0, 80),
-    question: question.slice(0, 1000),
-    time: new Date().toISOString()
-  };
-
-  queue.push(guest);
-  broadcast({ type: "state", queue, currentGuest, answered });
-  res.json({ ok: true, guest });
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+    service: "Tiem Boi Huyen Bi 3D"
+  });
 });
 
-app.post("/api/admin/next", (req, res) => {
-  if (!isAdmin(req)) {
-    return res.status(401).json({ error: "Sai mật khẩu quản trị." });
-  }
+app.post("/api/ask", async (req, res) => {
+  const name = String(req.body?.name || req.body?.guest || "").trim();
+  const question = String(req.body?.question || "").trim();
 
-  currentGuest = queue.shift() || null;
-  broadcast({ type: "state", queue, currentGuest, answered });
-  sendState(res);
-});
-
-app.post("/api/admin/answer", async (req, res) => {
-  if (!isAdmin(req)) {
-    return res.status(401).json({ error: "Sai mật khẩu quản trị." });
-  }
-
-  if (!currentGuest) {
-    return res.status(400).json({ error: "Chưa có khách đang hỏi." });
-  }
-
-  if (!currentGuest.question) {
+  if (!name || !question) {
     return res.status(400).json({
-      error: "Khách đã có lượt. Hãy nhập câu hỏi trước khi trả lời."
+      ok: false,
+      error: "Vui lòng nhập tên và câu hỏi."
     });
   }
+
+  if (name.length > 40 || question.length > 500) {
+    return res.status(400).json({
+      ok: false,
+      error: "Tên hoặc câu hỏi quá dài."
+    });
+  }
+
+  if (!openai) {
+    return res.status(503).json({
+      ok: false,
+      error: "Chưa cấu hình OPENAI_API_KEY trên Render."
+    });
+  }
+
+  const questionKey = normalize(name) + ":" + normalize(question);
+  const previousTime = questionHistory.get(questionKey);
+
+  if (previousTime && Date.now() - previousTime < 5 * 60 * 1000) {
+    return res.status(429).json({
+      ok: false,
+      error: "Bạn vừa gửi câu hỏi này. Hãy chờ 5 phút nhé!"
+    });
+  }
+
+  questionHistory.set(questionKey, Date.now());
 
   try {
-    const result = await openai.chat.completions.create({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: "Bạn là thầy bói nam trẻ, vui vẻ, thân thiện và huyền bí. Hãy trả lời bằng tiếng Việt tự nhiên, đầy đủ, dễ hiểu. Chỉ xem bói giải trí, không khẳng định chắc chắn tương lai, không đưa lời khuyên y tế, tài chính hoặc nguy hiểm."
-        },
-        {
-          role: "user",
-          content: currentGuest.question
+    const result = await enqueue(async () => {
+      const previousAnswers = answerHistory
+        .slice(-15)
+        .map(item => item.answer)
+        .join("\n---\n");
+
+      let answer = "";
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await openai.responses.create({
+          model: MODEL,
+          instructions: `
+Bạn là THẦY BÓI AI của chương trình giải trí
+TIỆM BÓI HUYỀN BÍ trên TikTok LIVE.
+
+Cách nói:
+- Giọng văn thân thiện, vui vẻ, huyền bí.
+- Gọi khách bằng đúng tên TikTok.
+- Chào khách trước khi trả lời.
+- Trả lời đúng trọng tâm câu hỏi.
+- Trả lời đầy đủ, tự nhiên, khoảng 60 đến 120 từ.
+- Mỗi câu trả lời phải có cách diễn đạt riêng.
+- Không được sao chép nguyên văn câu trả lời trước.
+- Không khẳng định chắc chắn tương lai.
+- Không đưa ra lời khuyên nguy hiểm về sức khỏe,
+  tiền bạc, pháp luật hoặc quyết định quan trọng.
+- Xem bói chỉ là giải trí.
+
+Các câu trả lời gần đây, tuyệt đối tránh lặp lại:
+${previousAnswers || "Chưa có câu trả lời trước đó."}
+
+Nếu câu hỏi giống câu cũ, hãy tạo cách diễn đạt
+mới và nội dung giải trí khác biệt.
+          `,
+          input: `
+Tên khách: ${name}
+Câu hỏi: ${question}
+
+Hãy chào khách và đưa ra lời phán riêng dành cho họ.
+          `,
+          max_output_tokens: 350
+        });
+
+        answer = String(response.output_text || "").trim();
+
+        if (!answer) {
+          throw new Error("AI chưa tạo được câu trả lời.");
         }
-      ]
+
+        const normalizedAnswer = normalize(answer);
+        const duplicate = answerHistory.some(
+          item => normalize(item.answer) === normalizedAnswer
+        );
+
+        if (!duplicate) break;
+        answer = "";
+      }
+
+      if (!answer) {
+        throw new Error("AI tạo câu trả lời trùng. Vui lòng thử lại.");
+      }
+
+      const item = {
+        name,
+        question,
+        answer,
+        time: new Date().toISOString()
+      };
+
+      saveHistory(item);
+
+      return item;
     });
 
-    const answer = result.choices[0].message.content || "Hãy thử hỏi thầy một câu khác nhé.";
-
-    const finished = {
-      ...currentGuest,
-      answer,
-      answeredAt: new Date().toISOString()
-    };
-
-    answered.unshift(finished);
-    answered = answered.slice(0, 30);
-
-    broadcast({
-      type: "answer",
-      guest: currentGuest,
-      answer
+    res.json({
+      ok: true,
+      name: result.name,
+      question: result.question,
+      answer: result.answer,
+      time: result.time
     });
 
-    currentGuest = null;
-    broadcast({ type: "state", queue, currentGuest, answered });
-
-    res.json({ ok: true, answer });
   } catch (error) {
-    console.error("AI error:", error.message);
+    console.error("AI ERROR:", error);
+
     res.status(500).json({
-      error: "AI gặp lỗi. Hãy kiểm tra OPENAI_API_KEY trên Render."
+      ok: false,
+      error: "AI gặp lỗi. Hãy kiểm tra API key, số dư API và cấu hình máy chủ."
     });
   }
 });
 
-app.post("/api/admin/question", (req, res) => {
-  if (!isAdmin(req)) {
-    return res.status(401).json({ error: "Sai mật khẩu quản trị." });
-  }
-
-  if (!currentGuest) {
-    return res.status(400).json({ error: "Chưa có khách đang hỏi." });
-  }
-
-  currentGuest.question = String(req.body.question || "").trim().slice(0, 1000);
-
-  if (!currentGuest.question) {
-    return res.status(400).json({ error: "Câu hỏi không được để trống." });
-  }
-
-  broadcast({ type: "state", queue, currentGuest, answered });
-  res.json({ ok: true, currentGuest });
+// Trang chủ
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-wss.on("connection", socket => {
-  socket.send(JSON.stringify({
-    type: "state",
-    queue,
-    currentGuest,
-    answered
-  }));
-});
-
-server.listen(PORT, "0.0.0.0", () => {
-  console.log("XEM BOI ONLINE 3D running on port " + PORT);
+// Khởi động máy chủ
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("================================");
+  console.log("TIEM BOI HUYEN BI 3D");
+  console.log("Server running on port " + PORT);
+  console.log("AI: " + (openai ? "READY" : "MISSING API KEY"));
+  console.log("================================");
 });
