@@ -10,33 +10,33 @@ const PORT = process.env.PORT || 10000;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const TIKTOK_USERNAME = (process.env.TIKTOK_USERNAME || "vitieubao2012").replace("@", "");
+const USERNAME = (process.env.TIKTOK_USERNAME || "vitieubao2012").replace("@", "");
 const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 
-const openai = process.env.OPENAI_API_KEY
+const ai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-let connection = null;
+let live = null;
 let connected = false;
 let connecting = false;
 let reconnectTimer = null;
 let reconnectDelay = 10000;
+let lastError = "";
 
 const clients = new Set();
 const queue = [];
 const history = [];
-const recentAnswers = new Map();
 const recentGreetings = new Map();
 
 let processing = false;
-let lastError = "";
 
 function sendEvent(data) {
   const message = `data: ${JSON.stringify(data)}\n\n`;
+
   for (const client of clients) {
     try {
       client.write(message);
@@ -44,11 +44,6 @@ function sendEvent(data) {
       clients.delete(client);
     }
   }
-}
-
-function addHistory(item) {
-  history.unshift(item);
-  if (history.length > 30) history.pop();
 }
 
 function getName(user) {
@@ -64,36 +59,36 @@ function getUsername(user) {
     getName(user);
 }
 
-function addToQueue(name, question) {
-  if (!openai) {
+function addHistory(item) {
+  history.unshift(item);
+  if (history.length > 30) history.pop();
+}
+
+// Chỉ quà tặng thật mới được đưa vào hàng chờ xem bói.
+function addGiftToQueue(name, gift, count) {
+  if (!ai) {
     sendEvent({
-      type: "notice",
+      type: "error",
       message: "Chưa cài OPENAI_API_KEY trên Render."
     });
     return;
   }
 
-  const key = name.toLowerCase();
-  const now = Date.now();
-
-  if (recentAnswers.has(key) && now - recentAnswers.get(key) < 10000) {
-    return;
-  }
-
-  recentAnswers.set(key, now);
-
-  if (queue.length >= 20) {
+  if (queue.length >= 30) {
     sendEvent({
       type: "notice",
-      message: "Hàng chờ đang đông, vui lòng đợi."
+      message: "Hàng chờ xem bói đang đông."
     });
     return;
   }
 
   queue.push({
     name,
-    question,
-    createdAt: now
+    gift,
+    count,
+    question: "Con vừa tặng " + gift +
+      " x" + count +
+      ". Hãy xem bói vui dành riêng cho con về tình duyên, công việc và vận may."
   });
 
   sendEvent({
@@ -105,7 +100,7 @@ function addToQueue(name, question) {
 }
 
 async function processQueue() {
-  if (processing || !openai) return;
+  if (processing || !ai) return;
 
   processing = true;
 
@@ -124,43 +119,60 @@ async function processQueue() {
         question: guest.question
       });
 
-      let answer = "";
+      sendEvent({
+        type: "notice",
+        message: "Đang xem bói cho " + guest.name
+      });
+
+      let answer;
 
       try {
-        const result = await openai.responses.create({
+        const result = await ai.responses.create({
           model: MODEL,
           instructions: `
-Bạn là một thầy bói vui vẻ trong chương trình giải trí TikTok LIVE.
-Hãy trả lời bằng tiếng Việt tự nhiên, thân thiện, dễ nghe.
-Lời xem bói chỉ mang tính giải trí, không khẳng định tương lai là sự thật.
+Bạn là thầy bói vui vẻ trong chương trình TikTok LIVE.
+Chỉ xem bói mang tính giải trí, không khẳng định tương lai là sự thật.
+Nói tiếng Việt tự nhiên, thân thiện, có chút huyền bí.
+Gọi người xem bằng tên.
+Cảm ơn món quà họ vừa tặng.
+Luận giải vui về tình duyên, công việc và vận may.
+Trả lời khoảng 60 đến 100 từ.
 Không đưa ra lời khuyên nguy hiểm về sức khỏe, tiền bạc hoặc pháp luật.
-Trả lời ngắn khoảng 40 đến 80 từ.
-Gọi người xem bằng tên nếu phù hợp.
           `,
-          input: `Tên người xem: ${guest.name}\nCâu hỏi: ${guest.question}`
+          input:
+            "Người tặng quà: " + guest.name +
+            "\nMón quà: " + guest.gift +
+            "\nSố lượng: " + guest.count +
+            "\nYêu cầu: " + guest.question
         });
 
-        answer = result.output_text?.trim() || "Thầy chưa nghĩ ra lời phán, con thử hỏi lại nhé.";
+        answer = result.output_text?.trim() ||
+          "Thầy chưa nhận được lời phán, con chờ thầy một chút nhé.";
       } catch (error) {
-        console.error("Lỗi OpenAI:", error.message);
-        answer = "Thầy đang gặp chút trục trặc, con vui lòng hỏi lại sau nhé.";
+        console.error("Lỗi AI:", error.message);
+        answer = "Thầy đang gặp chút trục trặc, con vui lòng chờ một lát nhé.";
       }
 
-      const item = {
+      const result = {
         type: "answer",
         name: guest.name,
+        gift: guest.gift,
         question: guest.question,
         answer,
         time: new Date().toISOString()
       };
 
-      addHistory(item);
-      sendEvent(item);
+      addHistory(result);
+      sendEvent(result);
     }
   } finally {
     processing = false;
   }
 }
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
 
 app.get("/api/events", (req, res) => {
   res.setHeader("Content-Type", "text/event-stream");
@@ -172,7 +184,7 @@ app.get("/api/events", (req, res) => {
 
   res.write(`data: ${JSON.stringify({
     type: "notice",
-    message: "Đã kết nối giao diện."
+    message: "Giao diện đã kết nối."
   })}\n\n`);
 
   const heartbeat = setInterval(() => {
@@ -188,16 +200,20 @@ app.get("/api/events", (req, res) => {
 app.get("/api/status", (req, res) => {
   res.json({
     connected,
-    aiReady: !!openai,
-    username: TIKTOK_USERNAME,
+    aiReady: !!ai,
+    username: USERNAME,
     tiktokStatus: connected ? "Đã kết nối" : "Chưa kết nối",
-    aiStatus: openai ? "AI sẵn sàng" : "Thiếu API key",
+    aiStatus: ai ? "AI sẵn sàng" : "Chưa có API key",
     lastError
   });
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, connected, aiReady: !!openai });
+  res.json({
+    ok: true,
+    connected,
+    aiReady: !!ai
+  });
 });
 
 app.get("/api/state", (req, res) => {
@@ -207,16 +223,11 @@ app.get("/api/state", (req, res) => {
   });
 });
 
+// Không cho bình luận thông thường kích hoạt xem bói.
 app.post("/api/ask", (req, res) => {
-  const name = String(req.body?.name || "Khách").slice(0, 50);
-  const question = String(req.body?.question || "").trim().slice(0, 500);
-
-  if (!question) {
-    return res.status(400).json({ error: "Bạn chưa nhập câu hỏi." });
-  }
-
-  addToQueue(name, question);
-  res.json({ success: true });
+  res.status(403).json({
+    error: "Chỉ người tặng quà LIVE mới được xem bói."
+  });
 });
 
 function scheduleReconnect() {
@@ -225,13 +236,13 @@ function scheduleReconnect() {
   connected = false;
   connecting = false;
 
-  const delay = reconnectDelay;
-  reconnectDelay = Math.min(reconnectDelay * 1.5, 60000);
-
   sendEvent({
     type: "notice",
-    message: `Mất kết nối TikTok. Đang thử kết nối lại sau ${Math.round(delay / 1000)} giây.`
+    message: "TikTok bị ngắt kết nối. Đang thử kết nối lại."
   });
+
+  const delay = reconnectDelay;
+  reconnectDelay = Math.min(reconnectDelay * 1.5, 60000);
 
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
@@ -243,19 +254,18 @@ async function startTikTok() {
   if (connecting || connected) return;
 
   connecting = true;
-  lastError = "";
 
   try {
     sendEvent({
       type: "notice",
-      message: `Đang kết nối TikTok @${TIKTOK_USERNAME}...`
+      message: "Đang kết nối TikTok @" + USERNAME
     });
 
-    const live = new TikTokLiveConnection(TIKTOK_USERNAME);
-    connection = live;
+    const current = new TikTokLiveConnection(USERNAME);
+    live = current;
 
-    live.on("connected", () => {
-      if (connection !== live) return;
+    current.on("connected", () => {
+      if (live !== current) return;
 
       connected = true;
       connecting = false;
@@ -264,32 +274,38 @@ async function startTikTok() {
 
       sendEvent({
         type: "notice",
-        message: "TikTok LIVE đã kết nối thành công!"
+        message: "Đã kết nối TikTok LIVE thành công!"
       });
     });
 
-    live.on("disconnected", () => {
-      if (connection !== live) return;
-      scheduleReconnect();
+    current.on("disconnected", () => {
+      if (live === current) scheduleReconnect();
     });
 
-    live.on("error", (error) => {
+    current.on("error", error => {
+      if (live !== current) return;
+
       lastError = error?.message || String(error);
-      console.error("TikTok lỗi:", lastError);
+      console.error("TikTok:", lastError);
+
       sendEvent({
         type: "error",
         message: lastError
       });
+
       scheduleReconnect();
     });
 
-    live.on(WebcastEvent.MEMBER, (event) => {
-      const user = event.user;
-      const name = getName(user);
-      const key = getUsername(user).toLowerCase();
+    // Khách vào phòng: tự chào.
+    current.on(WebcastEvent.MEMBER, event => {
+      if (live !== current) return;
+
+      const name = getName(event.user);
+      const key = getUsername(event.user).toLowerCase();
       const now = Date.now();
 
-      if (recentGreetings.has(key) && now - recentGreetings.get(key) < 60000) {
+      if (recentGreetings.has(key) &&
+          now - recentGreetings.get(key) < 60000) {
         return;
       }
 
@@ -299,17 +315,16 @@ async function startTikTok() {
         type: "member_join",
         name
       });
-
-      sendEvent({
-        type: "notice",
-        message: `${name} vừa vào phòng LIVE.`
-      });
     });
 
-    live.on(WebcastEvent.CHAT, (event) => {
-      const user = event.user;
-      const name = getName(user);
-      const comment = String(event.content || event.comment || "").trim();
+    // Bình luận: chỉ hiển thị, tuyệt đối không kích hoạt xem bói.
+    current.on(WebcastEvent.CHAT, event => {
+      if (live !== current) return;
+
+      const name = getName(event.user);
+      const comment = String(
+        event.content || event.comment || ""
+      ).trim();
 
       if (!comment) return;
 
@@ -317,27 +332,30 @@ async function startTikTok() {
         type: "chat_received",
         name,
         comment,
-        username: getUsername(user)
+        username: getUsername(event.user)
       });
-
-      // Bỏ qua bình luận chỉ có biểu tượng hoặc quá ngắn.
-      if (comment.length < 2) return;
-
-      addToQueue(name, comment);
     });
 
-    live.on(WebcastEvent.GIFT, (event) => {
-      const user = event.user;
-      const name = getName(user);
-      const gift = event.giftDetails?.giftName ||
+    // Quà thật: cảm ơn và kích hoạt AI xem bói.
+    current.on(WebcastEvent.GIFT, event => {
+      if (live !== current) return;
+
+      // Bỏ qua các lượt giữa của quà tặng theo chuỗi.
+      if (event.giftType === 1 && event.repeatEnd === false) {
+        return;
+      }
+
+      const name = getName(event.user);
+
+      const gift =
+        event.giftDetails?.giftName ||
         event.giftName ||
         event.gift?.name ||
-        "quà";
+        "Quà TikTok";
 
-      const count = event.repeatCount || event.count || 1;
-
-      // Chỉ xử lý lượt cuối của quà tặng theo chuỗi.
-      if (event.giftType === 1 && event.repeatEnd === false) return;
+      const count = Number(
+        event.repeatCount || event.count || 1
+      );
 
       sendEvent({
         type: "gift_received",
@@ -348,43 +366,41 @@ async function startTikTok() {
 
       sendEvent({
         type: "notice",
-        message: `${name} gửi ${gift} x${count}.`
+        message: "Cảm ơn " + name + " đã tặng " + gift + "!"
       });
+
+      addGiftToQueue(name, gift, count);
     });
 
-    await live.connect();
+    await current.connect();
 
-    if (connection === live) {
+    if (live === current) {
       connected = true;
       connecting = false;
       reconnectDelay = 10000;
     }
   } catch (error) {
     lastError = error?.message || String(error);
-    console.error("Không kết nối được TikTok:", lastError);
+    console.error("Kết nối TikTok thất bại:", lastError);
 
     connected = false;
     connecting = false;
 
     sendEvent({
       type: "error",
-      message: "Không kết nối được TikTok: " + lastError
+      message: lastError
     });
 
     scheduleReconnect();
   }
 }
 
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
-
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server đang chạy tại cổng ${PORT}`);
-  console.log(`TikTok: @${TIKTOK_USERNAME}`);
+  console.log("Máy chủ đang chạy cổng " + PORT);
+  console.log("TikTok @" + USERNAME);
 
-  if (!openai) {
-    console.log("CẢNH BÁO: Chưa có OPENAI_API_KEY.");
+  if (!ai) {
+    console.log("Thiếu OPENAI_API_KEY.");
   }
 
   startTikTok();
