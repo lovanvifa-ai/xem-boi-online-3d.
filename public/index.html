@@ -6,7 +6,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#160927">
 <title>XEM BÓI ONLINE 3D</title>
-<style>
+.fullscreen-btn {
+  background: linear-gradient(110deg,#512477,#b45aff);
+  color: white;
+  border: 2px solid #ffe09a;
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+  box-shadow: 0 0 15px #b45aff88;
+}
+
+html:fullscreen,
+html:fullscreen body {
+  width: 100%;
+  min-height: 100%;
+  overflow: auto;
+}
+
+html:fullscreen .app {
+  min-height: 100vh;
+}<style>
 *{box-sizing:border-box}
 :root{--gold:#ffdc83;--gold2:#b77b36}
 html,body{margin:0;width:100%;min-height:100%;font-family:Arial,sans-serif;color:white;background:#10071d}
@@ -126,7 +147,12 @@ footer{text-align:center;padding:18px;color:var(--gold);font-weight:bold;letter-
   <div class="subtitle">Khám phá vận mệnh · Đón nhận may mắn</div>
   <div class="status" id="connection">🟢 Đang kiểm tra máy chủ...</div>
  </div>
- <div class="live">● TIKTOK LIVE</div>
+ <div style="display:flex;gap:8px;align-items:center">
+  <button class="fullscreen-btn" id="fullscreenBtn">
+    ⛶ TOÀN MÀN HÌNH
+  </button>
+  <div class="live">● TIKTOK LIVE</div>
+</div>
 </header>
 <div class="layout">
 <div class="column">
@@ -312,6 +338,26 @@ $("stop").addEventListener("click",()=>{
 });
 loadState();checkStatus();connectEvents();
 setInterval(checkStatus,15000);setInterval(loadState,20000);
-</script>
+const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (error) {
+    alert("Trình duyệt chưa hỗ trợ toàn màn hình. Hãy thử Chrome.");
+  }
+}
+
+fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+document.addEventListener("fullscreenchange", () => {
+  fullscreenBtn.textContent = document.fullscreenElement
+    ? "⛶ THOÁT TOÀN MÀN HÌNH"
+    : "⛶ TOÀN MÀN HÌNH";
+});</script>
 </body>
 </html>
