@@ -23,14 +23,17 @@ let connecting = false;
 let blocked = false;
 let lastError = "";
 let retryTimer = null;
+let processing = false;
 
 const clients = new Set();
 const queue = [];
 const history = [];
 const recentGreetings = new Map();
+const recentReplies = new Map();
 
 function sendEvent(data) {
   const message = `data: ${JSON.stringify(data)}\n\n`;
+
   for (const client of clients) {
     try {
       client.write(message);
@@ -49,6 +52,7 @@ function addHistory(item) {
     ...item,
     time: new Date().toISOString()
   });
+
   if (history.length > 50) history.pop();
 }
 
@@ -64,19 +68,19 @@ function makeChatReply(name, comment) {
   }
 
   if (/tình yêu|tình duyên|người yêu|crush/.test(text)) {
-    return `${name}, đường tình duyên của con đang có nhiều điều thú vị. Hãy mở lòng và trân trọng người thật lòng với mình nhé!`;
+    return `${name}, lời bói vui hôm nay báo hiệu chuyện tình cảm có nhiều điều đáng mong đợi. Hãy chân thành và biết trân trọng người bên cạnh con nhé!`;
   }
 
   if (/tiền|tài lộc|giàu|may mắn/.test(text)) {
-    return `${name}, lời bói vui hôm nay nhắc con biết nắm bắt cơ hội và chi tiêu hợp lý. Chúc con tài lộc hanh thông!`;
+    return `${name}, con hãy chú ý những cơ hội nhỏ trong công việc và quản lý tiền bạc thật tốt. Chúc con tài lộc hanh thông!`;
   }
 
   if (/công việc|sự nghiệp|học tập/.test(text)) {
-    return `${name}, hãy kiên trì với mục tiêu của mình. Những cố gắng nhỏ hôm nay có thể tạo nên kết quả tốt ngày mai!`;
+    return `${name}, hãy kiên trì với mục tiêu của mình. Cố gắng hôm nay sẽ giúp con tiến gần hơn đến thành công!`;
   }
 
   if (/bói|xem bói|xem cho/.test(text)) {
-    return `${name}, thầy đã nhận được lời nhắn. Hãy gửi quà tặng để mở màn lời phán vui dành riêng cho con nhé!`;
+    return `${name}, thầy đã nhận được lời nhắn. Hãy chọn một món quà để mở lời phán vui dành riêng cho con nhé!`;
   }
 
   if (/cảm ơn|thanks/.test(text)) {
@@ -91,11 +95,20 @@ function makeChatReply(name, comment) {
 }
 
 function makeGiftFortune(name, gift, count) {
-  return `${name} đã gửi ${gift}${count > 1 ? ` x${count}` : ""}! Thầy cảm ơn con. Lời bói vui dành cho con: tình duyên hãy chân thành, công việc hãy kiên trì, tài lộc hãy biết nắm bắt cơ hội. Chúc con gặp nhiều may mắn!`;
+  const isRose = /hoa hồng|rose/i.test(gift);
+
+  if (isRose) {
+    return `${name} gửi tặng ${gift}! Thầy cảm ơn con. 🌹 Lời phán tình duyên vui: trái tim con đang hướng đến những điều ngọt ngào. Hãy chân thành, lắng nghe và trân trọng tình cảm nhé!`;
+  }
+
+  return `${name} đã gửi ${gift}${count > 1 ? ` x${count}` : ""}! Thầy cảm ơn con. Lời bói vui: tình duyên cần chân thành, công việc cần kiên trì, tài lộc cần biết nắm bắt cơ hội. Chúc con may mắn!`;
 }
 
 function renderQueue() {
-  sendEvent({ type: "queue", queue });
+  sendEvent({
+    type: "queue",
+    queue
+  });
 }
 
 function addToQueue(job) {
@@ -104,19 +117,24 @@ function addToQueue(job) {
   processQueue();
 }
 
-let processing = false;
-
 async function processQueue() {
   if (processing) return;
+
   processing = true;
 
-  while (queue.length) {
+  while (queue.length > 0) {
     const job = queue.shift();
     renderQueue();
 
-    const answer = job.kind === "gift"
-      ? makeGiftFortune(job.name, job.gift, job.count)
-      : makeChatReply(job.name, job.comment);
+    let answer;
+
+    if (job.kind === "gift") {
+      answer = makeGiftFortune(job.name, job.gift, job.count);
+    } else if (job.kind === "welcome") {
+      answer = `Thầy chào mừng ${job.name} đã ghé phòng LIVE! Chúc con vui vẻ và gặp nhiều may mắn!`;
+    } else {
+      answer = makeChatReply(job.name, job.comment);
+    }
 
     const result = {
       type: "answer",
@@ -136,7 +154,10 @@ async function processQueue() {
 }
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, service: "xem-boi-online-3d" });
+  res.json({
+    ok: true,
+    service: "xem-boi-online-3d"
+  });
 });
 
 app.get("/api/status", (req, res) => {
@@ -145,14 +166,18 @@ app.get("/api/status", (req, res) => {
     connecting,
     blocked,
     lastError,
+    username: USERNAME,
     autoReplyReady: true,
-    aiReady: false,
-    username: USERNAME
+    aiReady: false
   });
 });
 
 app.get("/api/state", (req, res) => {
-  res.json({ connected, queue, history });
+  res.json({
+    connected,
+    queue,
+    history
+  });
 });
 
 app.get("/api/events", (req, res) => {
@@ -164,11 +189,14 @@ app.get("/api/events", (req, res) => {
   clients.add(res);
 
   res.write(`data: ${JSON.stringify({
-    type: "queue",
-    queue
+    type: "status",
+    connected,
+    blocked
   })}\n\n`);
 
-  req.on("close", () => clients.delete(res));
+  req.on("close", () => {
+    clients.delete(res);
+  });
 });
 
 app.post("/api/ask", (req, res) => {
@@ -176,10 +204,17 @@ app.post("/api/ask", (req, res) => {
   const comment = String(req.body?.comment || "").slice(0, 500);
 
   if (!comment.trim()) {
-    return res.status(400).json({ error: "Chưa có nội dung bình luận." });
+    return res.status(400).json({
+      error: "Chưa có nội dung bình luận."
+    });
   }
 
-  addToQueue({ kind: "chat", name, comment });
+  addToQueue({
+    kind: "chat",
+    name,
+    comment
+  });
+
   res.json({ ok: true });
 });
 
@@ -187,11 +222,12 @@ function isDeviceBlocked(error) {
   const message = String(
     error?.message || error?.toString?.() || error || ""
   );
+
   return /DEVICE_BLOCKED/i.test(message);
 }
 
 function scheduleRetry(delay = 30000) {
-  if (blocked || retryTimer) return;
+  if (retryTimer || blocked) return;
 
   retryTimer = setTimeout(() => {
     retryTimer = null;
@@ -204,7 +240,8 @@ async function startTikTok() {
 
   connecting = true;
   lastError = "";
-  sendEvent({ type: "notice", message: "Đang kết nối TikTok..." });
+
+  notice("Đang thử kết nối TikTok LIVE...");
 
   try {
     connection = new TikTokLiveConnection(USERNAME);
@@ -218,20 +255,19 @@ async function startTikTok() {
       const now = Date.now();
       const previous = recentGreetings.get(name) || 0;
 
-      if (now - previous > 60000) {
-        recentGreetings.set(name, now);
+      if (now - previous < 60000) return;
 
-        sendEvent({
-          type: "member_join",
-          name
-        });
+      recentGreetings.set(name, now);
 
-        addToQueue({
-          kind: "chat",
-          name,
-          comment: "Khách vừa vào phòng LIVE"
-        });
-      }
+      sendEvent({
+        type: "member_join",
+        name
+      });
+
+      addToQueue({
+        kind: "welcome",
+        name
+      });
     });
 
     connection.on(WebcastEvent.CHAT, data => {
@@ -240,13 +276,20 @@ async function startTikTok() {
         data?.user?.uniqueId ||
         "Khách";
 
-      const comment = data?.comment || "";
+      const comment = String(data?.comment || "");
 
       sendEvent({
         type: "chat_received",
         name,
         comment
       });
+
+      const now = Date.now();
+      const previous = recentReplies.get(name) || 0;
+
+      if (now - previous < 5000) return;
+
+      recentReplies.set(name, now);
 
       addToQueue({
         kind: "chat",
@@ -261,7 +304,8 @@ async function startTikTok() {
         data?.user?.uniqueId ||
         "Khách";
 
-      const gift = data?.giftDetails?.giftName ||
+      const gift =
+        data?.giftDetails?.giftName ||
         data?.giftName ||
         data?.gift?.name ||
         "Quà tặng";
@@ -293,16 +337,23 @@ async function startTikTok() {
     lastError = "";
 
     notice("Đã kết nối TikTok LIVE!");
+    console.log("TikTok connected:", USERNAME);
+
   } catch (error) {
     connected = false;
     connecting = false;
+
     lastError = String(error?.message || error);
 
-    console.error("TikTok connection error:", error);
+    console.error("TikTok connection error:", lastError);
 
     if (isDeviceBlocked(error)) {
       blocked = true;
-      notice("TikTok đang từ chối kết nối DEVICE_BLOCKED. Đã dừng tự thử lại.");
+
+      notice(
+        "TikTok từ chối kết nối DEVICE_BLOCKED. Đã dừng tự thử lại."
+      );
+
       return;
     }
 
@@ -316,5 +367,7 @@ app.listen(PORT, "0.0.0.0", () => {
 
   if (process.env.AUTO_CONNECT !== "false") {
     startTikTok();
+  } else {
+    console.log("TikTok auto-connect is disabled.");
   }
 });
