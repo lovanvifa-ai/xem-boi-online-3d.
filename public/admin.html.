@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -10,7 +11,7 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#090512;color:#fff;
+ margin:0;background:#090512;color:white;
  font-family:Arial,sans-serif;
 }
 button,input,textarea{font:inherit}
@@ -19,22 +20,30 @@ button{cursor:pointer}
 header{
  position:sticky;top:0;z-index:10;
  display:flex;justify-content:space-between;
- align-items:center;gap:10px;padding:13px;
- background:#171025ee;
- border-bottom:1px solid #bd9850;
- backdrop-filter:blur(12px);
+ align-items:center;padding:12px;
+ background:#171025ee;border-bottom:1px solid #bd9850;
 }
-.brand{font-weight:bold;color:#ffdc83;font-size:19px}
+.brand{font-weight:bold;color:#ffdc83;font-size:18px}
 .status{font-size:11px;color:#9ce6a9;margin-top:5px}
-.live{
- background:#d51c54;padding:8px 13px;
- border-radius:20px;font-size:12px;font-weight:bold;
-}
+.live{background:#d51c54;padding:8px 13px;border-radius:20px;font-size:12px;font-weight:bold}
+
 .main-grid{display:block}
+
+/* KHUNG LIVE + CỘT QUÀ */
+.live-layout{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) 67px;
+ gap:8px;
+ margin:12px;
+ align-items:stretch;
+}
 .scene{
  position:relative;overflow:hidden;
- margin:12px;border:1px solid #b18a48;
- border-radius:18px;min-height:470px;
+ width:100%;
+ aspect-ratio:9/16;
+ min-height:430px;
+ border:1px solid #b18a48;
+ border-radius:15px;
  background:
  radial-gradient(ellipse at 50% 80%,#8b562e88,transparent 55%),
  linear-gradient(#100c29,#38204e 60%,#160e1d);
@@ -47,19 +56,18 @@ header{
  radial-gradient(2px 2px at 30% 40%,#ffe9a1,transparent),
  radial-gradient(2px 2px at 70% 20%,white,transparent),
  radial-gradient(2px 2px at 90% 50%,white,transparent),
- radial-gradient(2px 2px at 50% 15%,#ffe9a1,transparent),
- radial-gradient(2px 2px at 80% 75%,white,transparent);
+ radial-gradient(2px 2px at 50% 15%,#ffe9a1,transparent);
  animation:twinkle 3s infinite alternate;
 }
 @keyframes twinkle{to{opacity:.45}}
 .moon{
- position:absolute;right:12%;top:35px;
- width:85px;height:85px;border-radius:50%;
+ position:absolute;right:9%;top:13%;
+ width:55px;height:55px;border-radius:50%;
  background:#fff0b9;
  box-shadow:0 0 35px #ffe6a5,0 0 90px #e5c37a66;
 }
 .fog{
- position:absolute;bottom:0;width:200%;height:130px;
+ position:absolute;bottom:0;width:200%;height:100px;
  background:linear-gradient(transparent,#d8c2ed22,transparent);
  animation:fog 13s linear infinite;
 }
@@ -68,27 +76,27 @@ header{
  to{transform:translateX(-55%)}
 }
 .hut{
- position:absolute;bottom:0;width:100%;height:110px;
+ position:absolute;bottom:0;width:100%;height:85px;
  background:linear-gradient(#98653c,#3b241c);
- border-top:7px solid #d6a45b;
+ border-top:6px solid #d6a45b;
 }
 .hut:before{
  content:"";position:absolute;left:8%;right:8%;
- top:-53px;height:53px;background:#92613a;
+ top:-45px;height:45px;background:#92613a;
  clip-path:polygon(50% 0,100% 100%,0 100%);
 }
 .character{
- position:absolute;bottom:80px;left:50%;
+ position:absolute;bottom:100px;left:50%;
  transform:translateX(-50%);
  text-align:center;z-index:3;
  animation:breathe 2.5s ease-in-out infinite;
 }
 @keyframes breathe{
- 0%,100%{transform:translateX(-50%) translateY(0)}
- 50%{transform:translateX(-50%) translateY(-10px)}
+ 0%,100%{transform:translateX(-50%)}
+ 50%{transform:translateX(-50%) translateY(-8px)}
 }
 .wizard{
- font-size:125px;
+ font-size:clamp(75px,18vw,115px);
  filter:drop-shadow(0 10px 18px #000);
  transition:.3s;
 }
@@ -98,36 +106,95 @@ header{
  to{transform:scale(1.08)}
 }
 .wizard-name{
- background:#21152fdd;padding:9px 20px;
+ background:#21152fdd;padding:7px 12px;
  border:1px solid #e4bd6c;border-radius:30px;
- color:#ffe8a5;font-weight:bold;
+ color:#ffe8a5;font-weight:bold;font-size:11px;
 }
 .crystal{
- position:absolute;bottom:22px;left:50%;
- transform:translateX(-50%);
- font-size:45px;
+ position:absolute;bottom:65px;left:50%;
+ transform:translateX(-50%);font-size:35px;
  animation:crystal 2s infinite;
 }
 @keyframes crystal{
- 50%{filter:drop-shadow(0 0 25px #d59bff);
- transform:translateX(-50%) scale(1.18)}
+ 50%{filter:drop-shadow(0 0 25px #d59bff);transform:translateX(-50%) scale(1.18)}
 }
 .speech{
- position:absolute;top:15px;left:5%;width:90%;
- min-height:65px;padding:13px;
+ position:absolute;top:10px;left:4%;width:92%;
+ min-height:55px;padding:10px;
  z-index:4;text-align:center;
  color:#ffe7a6;background:#20142ddd;
- border:1px solid #d8b56d;border-radius:13px;
- line-height:1.5;
+ border:1px solid #d8b56d;border-radius:11px;
+ line-height:1.4;font-size:12px;
 }
+
+/* YÊU CẦU KHÁCH TRÊN KHUNG LIVE */
+.request-overlay{
+ position:absolute;bottom:8px;left:7px;right:7px;
+ z-index:6;padding:9px;
+ border:1px solid #d7b46b;
+ border-radius:10px;
+ background:#170e27ed;
+ box-shadow:0 2px 12px #0008;
+}
+.request-title{
+ color:#ffdb86;font-size:10px;
+ font-weight:bold;margin-bottom:5px;
+}
+.request-name{font-size:12px;font-weight:bold}
+.request-question{
+ color:#eee0ff;font-size:11px;
+ margin-top:4px;line-height:1.4;
+ overflow-wrap:anywhere;
+}
+
+/* CỘT QUÀ TẶNG */
+.gift-rail{
+ min-width:0;
+ background:linear-gradient(180deg,#251638,#110b20);
+ border:1px solid #a77e48;
+ border-radius:13px;
+ padding:7px 3px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ gap:7px;
+}
+.gift-heading{
+ font-size:10px;font-weight:bold;
+ color:#ffdc83;text-align:center;
+ line-height:1.3;
+ padding:3px 0 6px;
+ border-bottom:1px solid #765d38;
+ width:100%;
+}
+.gift{
+ width:100%;
+ min-height:52px;
+ border-radius:9px;
+ background:#39264c;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:2px;
+ border:1px solid #674c72;
+}
+.gift-icon{font-size:24px;line-height:1.2}
+.gift-name{font-size:9px;color:#ffe5a8;text-align:center}
+.gift-note{
+ font-size:9px;color:#c9b5d9;
+ text-align:center;line-height:1.4;
+ margin-top:auto;padding:5px 0;
+}
+
 .panel{
- margin:12px;padding:16px;
+ margin:12px;padding:15px;
  background:linear-gradient(145deg,#1c142b,#120d1e);
  border:1px solid #765d38;border-radius:15px;
 }
-h2{font-size:17px;color:#f5d27e;margin:0 0 14px}
+h2{font-size:16px;color:#f5d27e;margin:0 0 13px}
 input,textarea{
- display:block;width:100%;padding:14px;
+ display:block;width:100%;padding:13px;
  margin-bottom:10px;color:white;
  background:#0b0814;border:1px solid #806644;
  border-radius:10px;outline:none;
@@ -135,16 +202,13 @@ input,textarea{
 textarea{min-height:90px;resize:vertical}
 input:focus,textarea:focus{border-color:#e8c16f}
 button{
- padding:12px;border:0;border-radius:10px;
+ padding:11px;border:0;border-radius:10px;
  color:#251708;font-weight:bold;
  background:linear-gradient(110deg,#a87932,#f4d17d);
 }
 button:disabled{opacity:.5;cursor:not-allowed}
-.submit{width:100%;font-size:16px}
-.secondary{
- color:#f7d98c;background:#39284c;
- border:1px solid #8b7049;
-}
+.submit{width:100%;font-size:15px}
+.secondary{color:#f7d98c;background:#39284c;border:1px solid #8b7049}
 .danger{background:#76233b;color:white}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions button{flex:1}
@@ -173,15 +237,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
  font-size:13px;line-height:1.6;
 }
 footer{text-align:center;padding:20px;color:#a99caf;font-size:12px}
-.hidden{display:none!important}
-.admin-title{color:#ffce78}
+
 @media(min-width:760px){
  .main-grid{
  display:grid;grid-template-columns:1.5fr 1fr;
  align-items:start;gap:5px;
  }
- .scene{min-height:590px}
- .wizard{font-size:155px}
+ .live-layout{grid-template-columns:minmax(0,1fr) 78px}
+ .scene{min-height:0;aspect-ratio:9/16;max-height:680px}
+ .gift{min-height:65px}
+ .gift-icon{font-size:28px}
+ .wizard{font-size:130px}
+}
+@media(max-width:360px){
+ .live-layout{grid-template-columns:minmax(0,1fr) 59px;gap:5px;margin:7px}
+ .gift-rail{padding:5px 2px;gap:5px}
+ .gift{min-height:47px}
+ .gift-icon{font-size:21px}
+ .gift-name{font-size:8px}
+ .scene{min-height:390px}
 }
 </style>
 </head>
@@ -200,120 +274,167 @@ footer{text-align:center;padding:20px;color:#a99caf;font-size:12px}
 <div class="main-grid">
 
 <div>
- <section class="scene">
-  <div class="stars"></div>
-  <div class="moon"></div>
-  <div class="fog"></div>
-  <div class="hut"></div>
 
-  <div class="speech" id="speech">
-   🧙🏻‍♂️ Xin chào! Ta đang chờ vị khách tiếp theo...
+<!-- KHUNG LIVE VÀ QUÀ DỌC -->
+<div class="live-layout">
+
+<section class="scene">
+ <div class="stars"></div>
+ <div class="moon"></div>
+ <div class="fog"></div>
+ <div class="hut"></div>
+
+ <div class="speech" id="speech">
+  🧙🏻‍♂️ Xin chào! Ta đang chờ vị khách tiếp theo...
+ </div>
+
+ <div class="character">
+  <div class="wizard" id="wizard">🧙🏻‍♂️</div>
+  <div class="wizard-name">THẦY BÓI AI</div>
+ </div>
+
+ <div class="crystal">🔮</div>
+
+ <div class="request-overlay">
+  <div class="request-title">✨ KHÁCH MUỐN XEM GÌ?</div>
+  <div class="request-name" id="liveGuest">Đang chờ khách...</div>
+  <div class="request-question" id="liveQuestion">
+   Chưa có câu hỏi nào được gửi.
   </div>
+ </div>
+</section>
 
-  <div class="character">
-   <div class="wizard" id="wizard">🧙🏻‍♂️</div>
-   <div class="wizard-name">THẦY BÓI AI</div>
-  </div>
+<!-- CỘT BIỂU TƯỢNG QUÀ -->
+<aside class="gift-rail">
+ <div class="gift-heading">🎁<br>QUÀ<br>TẶNG</div>
 
-  <div class="crystal">🔮</div>
- </section>
+ <div class="gift">
+  <div class="gift-icon">🌹</div>
+  <div class="gift-name">Hoa hồng</div>
+ </div>
 
- <section class="panel">
-  <h2>✨ GỬI CÂU HỎI CHO THẦY</h2>
+ <div class="gift">
+  <div class="gift-icon">❤️</div>
+  <div class="gift-name">Trái tim</div>
+ </div>
 
-  <form id="askForm">
-   <input id="guest" maxlength="40"
-    placeholder="Tên TikTok của bạn..." required>
+ <div class="gift">
+  <div class="gift-icon">💎</div>
+  <div class="gift-name">Kim cương</div>
+ </div>
 
-   <textarea id="question" maxlength="500"
-    placeholder="Bạn muốn hỏi điều gì?" required></textarea>
+ <div class="gift">
+  <div class="gift-icon">🎁</div>
+  <div class="gift-name">Hộp quà</div>
+ </div>
 
-   <button class="submit" id="send" type="submit">
-    🔮 GỬI CÂU HỎI
-   </button>
-  </form>
+ <div class="gift">
+  <div class="gift-icon">⭐</div>
+  <div class="gift-name">Ngôi sao</div>
+ </div>
 
-  <p class="small">
-   Mỗi khách được xếp hàng và trả lời lần lượt.
-   Vui lòng không gửi câu hỏi liên tục.
-  </p>
- </section>
+ <div class="gift">
+  <div class="gift-icon">🦁</div>
+  <div class="gift-name">Sư tử</div>
+ </div>
 
- <section class="panel">
-  <h2>🌟 LỜI PHÁN CỦA THẦY BÓI</h2>
+ <div class="gift">
+  <div class="gift-icon">🌸</div>
+  <div class="gift-name">Hoa</div>
+ </div>
 
-  <div class="answer" id="answer">
-   Chưa có câu hỏi nào. Hãy là vị khách đầu tiên!
-  </div>
+ <div class="gift-note">Khách gửi quà sẽ được hiển thị khi máy chủ nhận sự kiện LIVE.</div>
+</aside>
 
-  <div class="actions" style="margin-top:12px">
-   <button id="speak">🔊 ĐỌC LẠI</button>
-   <button class="secondary" id="stop">⏹ DỪNG GIỌNG</button>
-  </div>
- </section>
+</div>
+
+<section class="panel">
+ <h2>✨ GỬI CÂU HỎI CHO THẦY</h2>
+ <form id="askForm">
+  <input id="guest" maxlength="40"
+   placeholder="Tên TikTok của bạn..." required>
+  <textarea id="question" maxlength="500"
+   placeholder="Bạn muốn hỏi điều gì?" required></textarea>
+  <button class="submit" id="send" type="submit">
+   🔮 GỬI CÂU HỎI
+  </button>
+ </form>
+ <p class="small">
+  Mỗi khách được xếp hàng và trả lời lần lượt.
+  Vui lòng không gửi câu hỏi liên tục.
+ </p>
+</section>
+
+<section class="panel">
+ <h2>🌟 LỜI PHÁN CỦA THẦY BÓI</h2>
+ <div class="answer" id="answer">
+  Chưa có câu hỏi nào. Hãy là vị khách đầu tiên!
+ </div>
+ <div class="actions" style="margin-top:12px">
+  <button id="speak">🔊 ĐỌC LẠI</button>
+  <button class="secondary" id="stop">⏹ DỪNG GIỌNG</button>
+ </div>
+</section>
+
 </div>
 
 <div>
- <section class="panel">
-  <h2>👥 HÀNG CHỜ KHÁCH</h2>
-  <div id="queue">
-   <div class="small">Chưa có khách đang chờ.</div>
-  </div>
-  <p class="small" id="queueCount">0 khách đang chờ</p>
- </section>
 
- <section class="panel">
-  <h2>📡 KẾT NỐI TIKTOK LIVE</h2>
-  <div class="tag" id="tiktok">Đang kiểm tra...</div>
-  <p class="small">
-   Tài khoản LIVE: @vitieubao2012
-  </p>
-  <p class="small">
-   Trạng thái được lấy từ máy chủ. Để nhận bình luận
-   và quà tặng LIVE, máy chủ phải tích hợp TikTok LIVE.
-  </p>
- </section>
+<section class="panel">
+ <h2>👥 HÀNG CHỜ KHÁCH</h2>
+ <div id="queue">
+  <div class="small">Chưa có khách đang chờ.</div>
+ </div>
+ <p class="small" id="queueCount">0 khách đang chờ</p>
+</section>
 
- <section class="panel">
-  <h2>⚙️ ĐIỀU KHIỂN HÀNG CHỜ</h2>
-  <div class="actions">
-   <button class="secondary" id="pause">⏸ TẠM DỪNG</button>
-   <button class="danger" id="clear">🗑 XÓA HÀNG CHỜ</button>
-  </div>
-  <p class="small" id="processStatus">
-   Hệ thống đang sẵn sàng.
-  </p>
- </section>
+<section class="panel">
+ <h2>📡 KẾT NỐI TIKTOK LIVE</h2>
+ <div class="tag" id="tiktok">Đang kiểm tra...</div>
+ <p class="small">Tài khoản LIVE: @vitieubao2012</p>
+ <p class="small">
+  Máy chủ cần tích hợp TikTok LIVE để nhận bình luận
+  và quà tặng thực tế.
+ </p>
+</section>
 
- <section class="panel">
-  <h2>📜 LỊCH SỬ LỜI PHÁN</h2>
-  <div id="history">
-   <p class="small">Chưa có lịch sử.</p>
-  </div>
-  <button class="secondary" id="clearHistory"
-   style="width:100%;margin-top:10px">
-   XÓA LỊCH SỬ TRÊN THIẾT BỊ
-  </button>
- </section>
+<section class="panel">
+ <h2>⚙️ ĐIỀU KHIỂN HÀNG CHỜ</h2>
+ <div class="actions">
+  <button class="secondary" id="pause">⏸ TẠM DỪNG</button>
+  <button class="danger" id="clear">🗑 XÓA HÀNG CHỜ</button>
+ </div>
+ <p class="small" id="processStatus">Hệ thống đang sẵn sàng.</p>
+</section>
 
- <section class="panel">
-  <h2>✨ HƯỚNG DẪN</h2>
-  <p>1. Khách nhập tên TikTok.</p>
-  <p>2. Khách nhập câu hỏi.</p>
-  <p>3. Hệ thống đưa khách vào hàng chờ.</p>
-  <p>4. AI trả lời từng khách.</p>
-  <p>5. Thầy bói đọc câu trả lời bằng giọng Việt.</p>
-  <p class="small">
-   Nội dung bói toán chỉ mang tính giải trí,
-   không phải dự đoán chắc chắn tương lai.
-  </p>
- </section>
+<section class="panel">
+ <h2>📜 LỊCH SỬ LỜI PHÁN</h2>
+ <div id="history">
+  <p class="small">Chưa có lịch sử.</p>
+ </div>
+ <button class="secondary" id="clearHistory"
+  style="width:100%;margin-top:10px">
+  XÓA LỊCH SỬ TRÊN THIẾT BỊ
+ </button>
+</section>
+
+<section class="panel">
+ <h2>✨ HƯỚNG DẪN</h2>
+ <p>1. Khách nhập tên TikTok.</p>
+ <p>2. Khách nhập câu hỏi.</p>
+ <p>3. Hệ thống đưa khách vào hàng chờ.</p>
+ <p>4. AI trả lời từng khách.</p>
+ <p>5. Thầy bói đọc câu trả lời bằng giọng Việt.</p>
+ <p class="small">
+  Nội dung bói toán chỉ mang tính giải trí,
+  không phải dự đoán chắc chắn tương lai.
+ </p>
+</section>
+
 </div>
 </div>
 
-<footer>
- TIỆM BÓI HUYỀN BÍ 3D · AI FORTUNE TELLER
-</footer>
+<footer>TIỆM BÓI HUYỀN BÍ 3D · AI FORTUNE TELLER</footer>
 </div>
 
 <script>
@@ -321,23 +442,23 @@ footer{text-align:center;padding:20px;color:#a99caf;font-size:12px}
 
 const $ = id => document.getElementById(id);
 
-let queue = [];
-let historyList = [];
-let busy = false;
-let paused = false;
-let lastSpeech = "";
-let lastAnswer = "";
-let serverOnline = false;
+let queue=[];
+let historyList=[];
+let busy=false;
+let paused=false;
+let lastSpeech="";
+let lastAnswer="";
+let serverOnline=false;
 
-const STORAGE_QUEUE = "huyenbi_queue_v2";
-const STORAGE_HISTORY = "huyenbi_history_v2";
+const STORAGE_QUEUE="huyenbi_queue_v2";
+const STORAGE_HISTORY="huyenbi_history_v2";
 
 function loadData(){
  try{
-  queue = JSON.parse(localStorage.getItem(STORAGE_QUEUE)||"[]");
-  historyList = JSON.parse(localStorage.getItem(STORAGE_HISTORY)||"[]");
-  if(!Array.isArray(queue)) queue=[];
-  if(!Array.isArray(historyList)) historyList=[];
+  queue=JSON.parse(localStorage.getItem(STORAGE_QUEUE)||"[]");
+  historyList=JSON.parse(localStorage.getItem(STORAGE_HISTORY)||"[]");
+  if(!Array.isArray(queue))queue=[];
+  if(!Array.isArray(historyList))historyList=[];
  }catch(e){
   queue=[];
   historyList=[];
@@ -353,16 +474,27 @@ function saveData(){
 
 function escapeHTML(s){
  return String(s).replace(/[&<>"']/g,c=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
  }[c]));
 }
 
 function showSpeech(text){
  $("speech").textContent=text;
+}
+
+/* HIỆN TÊN KHÁCH VÀ CÂU HỎI TRÊN KHUNG LIVE */
+function renderLiveRequest(){
+ const item=queue.find(q=>q.state==="active")||queue[0];
+
+ if(!item){
+  $("liveGuest").textContent="Đang chờ khách tiếp theo...";
+  $("liveQuestion").textContent="Hãy gửi câu hỏi để thầy xem bói.";
+  return;
+ }
+
+ $("liveGuest").textContent="👤 "+item.name;
+ $("liveQuestion").textContent="🔮 "+item.question;
 }
 
 function renderQueue(){
@@ -384,7 +516,8 @@ function renderQueue(){
  }
 
  $("queueCount").textContent=queue.length+" khách đang chờ";
- $("send").disabled=busy || queue.length>=50;
+ $("send").disabled=busy||queue.length>=50;
+ renderLiveRequest();
 }
 
 function renderHistory(){
@@ -424,26 +557,17 @@ function speak(text){
 
  const msg=new SpeechSynthesisUtterance(text);
  msg.lang="vi-VN";
- msg.rate=0.91;
- msg.pitch=0.85;
+ msg.rate=.91;
+ msg.pitch=.85;
  msg.volume=1;
 
  const voices=speechSynthesis.getVoices();
- const voice=voices.find(v=>
-  v.lang.toLowerCase().startsWith("vi")
- );
+ const voice=voices.find(v=>v.lang.toLowerCase().startsWith("vi"));
+ if(voice)msg.voice=voice;
 
- if(voice) msg.voice=voice;
-
- msg.onstart=()=>{
-  $("wizard").classList.add("talking");
- };
- msg.onend=()=>{
-  $("wizard").classList.remove("talking");
- };
- msg.onerror=()=>{
-  $("wizard").classList.remove("talking");
- };
+ msg.onstart=()=>{$("wizard").classList.add("talking")};
+ msg.onend=()=>{$("wizard").classList.remove("talking")};
+ msg.onerror=()=>{$("wizard").classList.remove("talking")};
 
  lastSpeech=text;
  speechSynthesis.speak(msg);
@@ -451,23 +575,16 @@ function speak(text){
 
 async function checkServer(){
  try{
-  const response=await fetch("/api/status",{
-   cache:"no-store"
-  });
-
-  if(!response.ok) throw Error("HTTP "+response.status);
+  const response=await fetch("/api/status",{cache:"no-store"});
+  if(!response.ok)throw Error("HTTP "+response.status);
 
   const data=await response.json();
-
   serverOnline=true;
+
   $("connection").textContent="● Máy chủ đã kết nối";
   $("connection").style.color="#9ce6a9";
-
-  if(data.tiktokStatus){
-   $("tiktok").textContent=data.tiktokStatus;
-  }else{
-   $("tiktok").textContent="Máy chủ chưa cung cấp trạng thái TikTok.";
-  }
+  $("tiktok").textContent=data.tiktokStatus||
+   "Máy chủ chưa cung cấp trạng thái TikTok.";
 
  }catch(error){
   serverOnline=false;
@@ -480,9 +597,7 @@ async function checkServer(){
 async function getAnswer(name,question){
  const response=await fetch("/api/ask",{
   method:"POST",
-  headers:{
-   "Content-Type":"application/json"
-  },
+  headers:{"Content-Type":"application/json"},
   body:JSON.stringify({
    name:name,
    guest:name,
@@ -490,18 +605,13 @@ async function getAnswer(name,question){
   })
  });
 
- if(!response.ok){
-  throw Error("Máy chủ AI gặp lỗi HTTP "+response.status);
- }
+ if(!response.ok)throw Error("Máy chủ AI gặp lỗi HTTP "+response.status);
 
  const data=await response.json();
+ const answer=data.answer||data.reply||
+  (data.data&&data.data.answer);
 
- const answer=
-  data.answer ||
-  data.reply ||
-  (data.data && data.data.answer);
-
- if(typeof answer!=="string" || !answer.trim()){
+ if(typeof answer!=="string"||!answer.trim()){
   throw Error("Máy chủ chưa trả về câu trả lời.");
  }
 
@@ -510,7 +620,7 @@ async function getAnswer(name,question){
 
 function setBusy(value){
  busy=value;
- $("send").disabled=value || queue.length>=50;
+ $("send").disabled=value||queue.length>=50;
  $("processStatus").textContent=value
   ?"🔮 Thầy bói đang trả lời khách..."
   :paused
@@ -519,11 +629,10 @@ function setBusy(value){
 }
 
 async function processQueue(){
- if(busy || paused || !queue.length) return;
+ if(busy||paused||!queue.length)return;
 
  const item=queue[0];
-
- if(!item) return;
+ if(!item)return;
 
  setBusy(true);
  item.state="active";
@@ -537,17 +646,13 @@ async function processQueue(){
   const answer=await getAnswer(item.name,item.question);
 
   lastAnswer=answer;
-
   item.state="done";
   item.answer=answer;
 
-  $("answer").textContent=
-   "🌟 "+item.name+": "+answer;
-
+  $("answer").textContent="🌟 "+item.name+": "+answer;
   showSpeech(item.name+" ơi! Thầy đã có lời phán dành cho con.");
 
   addHistory(item);
-
   speak(item.name+" ơi! "+answer);
 
   queue.shift();
@@ -556,17 +661,9 @@ async function processQueue(){
 
  }catch(error){
   item.state="error";
-
-  $("answer").textContent=
-   "⚠️ Chưa thể nhận câu trả lời AI: "+error.message;
-
+  $("answer").textContent="⚠️ Chưa thể nhận câu trả lời AI: "+error.message;
   showSpeech("Thầy đang gặp sự cố kết nối. Xin con chờ một chút.");
-
-  $("processStatus").textContent=
-   "Lỗi: "+error.message;
-
-  // Không xóa khách khi máy chủ gặp lỗi.
-  // Chờ người vận hành thử lại.
+  $("processStatus").textContent="Lỗi: "+error.message;
  }
 
  setBusy(false);
@@ -574,9 +671,7 @@ async function processQueue(){
 }
 
 function startProcessor(){
- if(!busy && !paused && queue.length){
-  processQueue();
- }
+ if(!busy&&!paused&&queue.length)processQueue();
 }
 
 $("askForm").addEventListener("submit",e=>{
@@ -585,7 +680,7 @@ $("askForm").addEventListener("submit",e=>{
  const name=$("guest").value.trim();
  const question=$("question").value.trim();
 
- if(!name || !question) return;
+ if(!name||!question)return;
 
  if(queue.length>=50){
   alert("Hàng chờ đã đầy. Vui lòng thử lại sau.");
@@ -593,7 +688,7 @@ $("askForm").addEventListener("submit",e=>{
  }
 
  const duplicate=queue.some(item=>
-  item.name.toLowerCase()===name.toLowerCase() &&
+  item.name.toLowerCase()===name.toLowerCase()&&
   item.question.toLowerCase()===question.toLowerCase()
  );
 
@@ -620,13 +715,12 @@ $("askForm").addEventListener("submit",e=>{
 
 $("queue").addEventListener("click",e=>{
  const button=e.target.closest("[data-remove]");
- if(!button) return;
+ if(!button)return;
 
  const id=button.dataset.remove;
-
  const item=queue.find(q=>q.id===id);
 
- if(item && item.state==="active"){
+ if(item&&item.state==="active"){
   alert("Không thể xóa khách đang được AI trả lời.");
   return;
  }
@@ -638,10 +732,7 @@ $("queue").addEventListener("click",e=>{
 
 $("pause").onclick=()=>{
  paused=!paused;
-
- $("pause").textContent=paused
-  ?"▶ TIẾP TỤC"
-  :"⏸ TẠM DỪNG";
+ $("pause").textContent=paused?"▶ TIẾP TỤC":"⏸ TẠM DỪNG";
 
  if(paused){
   $("processStatus").textContent="Đã tạm dừng nhận lượt trả lời tiếp theo.";
@@ -657,7 +748,7 @@ $("clear").onclick=()=>{
   return;
  }
 
- if(!confirm("Bạn có chắc muốn xóa toàn bộ hàng chờ?")) return;
+ if(!confirm("Bạn có chắc muốn xóa toàn bộ hàng chờ?"))return;
 
  queue=[];
  saveData();
@@ -665,7 +756,7 @@ $("clear").onclick=()=>{
 };
 
 $("speak").onclick=()=>{
- if(lastSpeech) speak(lastSpeech);
+ if(lastSpeech)speak(lastSpeech);
  else alert("Chưa có nội dung để đọc.");
 };
 
@@ -677,7 +768,7 @@ $("stop").onclick=()=>{
 };
 
 $("clearHistory").onclick=()=>{
- if(!confirm("Xóa lịch sử trên thiết bị này?")) return;
+ if(!confirm("Xóa lịch sử trên thiết bị này?"))return;
  historyList=[];
  saveData();
  renderHistory();
@@ -690,19 +781,13 @@ checkServer();
 
 setInterval(checkServer,15000);
 
-// Tự động tiếp tục nếu có khách đang chờ
-// và không có câu trả lời nào đang chạy.
 setInterval(()=>{
- if(!busy && !paused && queue.length){
-  startProcessor();
- }
+ if(!busy&&!paused&&queue.length)startProcessor();
 },2000);
 
 if("speechSynthesis" in window){
  speechSynthesis.getVoices();
- speechSynthesis.onvoiceschanged=()=>{
-  speechSynthesis.getVoices();
- };
+ speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
 }
 </script>
 </body>
