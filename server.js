@@ -21,8 +21,15 @@ const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 const MIN_GIFT_DIAMONDS = Number(process.env.MIN_GIFT_DIAMONDS || 1);
 const AUTO_CONNECT = process.env.AUTO_CONNECT !== "false";
 
+const COMMENT_COOLDOWN = 45000;
+const MAX_QUEUE = 50;
+
 const openai = process.env.OPENAI_API_KEY
-  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  ? new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+      timeout: 45000,
+      maxRetries: 1
+    })
   : null;
 
 app.use(express.json({ limit: "20kb" }));
@@ -41,6 +48,7 @@ const answerHistory = [];
 const giftHistory = [];
 const lastComments = new Map();
 const recentJoins = new Map();
+const recentReplies = new Map();
 
 function sendEvent(type, data = {}) {
   const payload = `data: ${JSON.stringify({
@@ -96,13 +104,9 @@ function firstImageUrl(...values) {
   for (const value of values) {
     const candidates = [];
 
-    if (typeof value === "string") {
-      candidates.push(value);
-    }
+    if (typeof value === "string") candidates.push(value);
 
-    if (Array.isArray(value)) {
-      candidates.push(...value);
-    }
+    if (Array.isArray(value)) candidates.push(...value);
 
     if (value && typeof value === "object") {
       candidates.push(value.url, value.uri, value.src);
@@ -110,10 +114,8 @@ function firstImageUrl(...values) {
     }
 
     for (const candidate of candidates) {
-      if (
-        typeof candidate === "string" &&
-        /^https:\/\//i.test(candidate)
-      ) {
+      if (typeof candidate === "string" &&
+          /^https:\/\//i.test(candidate)) {
         return candidate;
       }
     }
@@ -129,19 +131,6 @@ function getGiftInfo(data) {
     data.giftDetails ||
     {};
 
-  const image = firstImageUrl(
-    gift.image,
-    gift.icon,
-    gift.picture,
-    gift.imageUrl,
-    gift.image_url,
-    gift.giftImage,
-    gift.giftPictureUrl,
-    data.giftImage,
-    data.giftPictureUrl,
-    data.image
-  );
-
   return {
     name:
       gift.name ||
@@ -156,7 +145,18 @@ function getGiftInfo(data) {
       ""
     ),
 
-    image,
+    image: firstImageUrl(
+      gift.image,
+      gift.icon,
+      gift.picture,
+      gift.imageUrl,
+      gift.image_url,
+      gift.giftImage,
+      gift.giftPictureUrl,
+      data.giftImage,
+      data.giftPictureUrl,
+      data.image
+    ),
 
     type: Number(
       gift.type ??
@@ -180,7 +180,7 @@ function getGiftInfo(data) {
 
 function rememberGift(item) {
   giftHistory.unshift(item);
-  if (giftHistory.length > 20) giftHistory.pop();
+  if (giftHistory.length > 30) giftHistory.pop();
 }
 
 function sendQueue() {
@@ -189,6 +189,7 @@ function sendQueue() {
       name: item.name,
       question: item.question,
       gift: item.gift,
+      kind: item.kind,
       state: "waiting"
     })),
 
@@ -196,66 +197,112 @@ function sendQueue() {
       ? {
           name: currentGuest.name,
           question: currentGuest.question,
-          gift: currentGuest.gift
+          gift: currentGuest.gift,
+          kind: currentGuest.kind
         }
       : null
   });
 }
 
-function addGuest(guest) {
-  const duplicate =
-    queue.some(item => item.userId === guest.userId) ||
-    currentGuest?.userId === guest.userId;
+// ĐƯA KHÁCH VÀO HÀNG CHỜ
+function addGuest(guest, priority = false) {
+  if (!guest.userId) return;
 
-  if (duplicate) {
+  if (currentGuest?.userId === guest.userId) {
+    if (priority && guest.kind === "gift") {
+      sendEvent("notice", {
+        message: `${guest.name} đã được thầy xử lý.`
+      });
+    }
+    return;
+  }
+
+  const existingIndex = queue.findIndex(
+    item => item.userId === guest.userId
+  );
+
+  if (existingIndex !== -1) {
+    const existing = queue[existingIndex];
+
+    // Quà tặng nâng lượt bình luận thành lượt xem bói
+    if (priority) {
+      queue.splice(existingIndex, 1);
+      Object.assign(existing, guest);
+      queue.unshift(existing);
+    }
+
+    sendQueue();
+    processQueue();
+    return;
+  }
+
+  if (queue.length >= MAX_QUEUE) {
     sendEvent("notice", {
-      message: `${guest.name} đã có lượt xem bói.`
+      message: "Hàng chờ đang đông. Xin khách chờ lượt tiếp theo."
     });
     return;
   }
 
-  queue.push(guest);
+  if (priority) queue.unshift(guest);
+  else queue.push(guest);
+
   sendQueue();
   processQueue();
 }
 
+// TẠO LỜI PHÁN AI
 async function createAnswer(guest) {
   if (!openai) {
     throw new Error("Thiếu OPENAI_API_KEY.");
   }
 
   const previousAnswers = answerHistory
-    .slice(0, 12)
+    .slice(0, 15)
     .map(item => item.answer)
     .join("\n---\n");
+
+  const isGift = guest.kind === "gift";
 
   const response = await openai.responses.create({
     model: MODEL,
 
     instructions: `
-Bạn là THẦY BÓI AI của chương trình TIỆM BÓI HUYỀN BÍ 3D.
+Bạn là THẦY BÓI AI của chương trình XEM BÓI ONLINE 3D.
 
-Phong cách:
-- Giọng nam tính, vui vẻ, thân thiện và huyền bí.
-- Gọi đúng tên TikTok của khách.
-- Chào khách trước khi phán.
-- Trả lời đúng câu hỏi, khoảng 60-100 từ.
-- Mỗi khách có cách diễn đạt riêng, tránh lặp lại.
-- Không khẳng định chắc chắn tương lai.
-- Không đưa lời khuyên nguy hiểm về sức khỏe,
-  tiền bạc hoặc pháp luật.
-- Đây là nội dung giải trí.
+NHIỆM VỤ:
+- Nói chuyện trực tiếp với khách TikTok bằng tiếng Việt.
+- Gọi đúng tên khách.
+- Mở đầu bằng lời chào ngắn, tự nhiên.
+- Trả lời đúng nội dung bình luận hoặc câu hỏi.
+- Nếu khách hỏi bói, đưa ra lời phán vui vẻ, huyền bí.
+- Mỗi khách phải có cách diễn đạt riêng.
+- Không dùng một mẫu câu trả lời cho tất cả khách.
+- Không lặp lại các câu trả lời gần đây.
+- Văn phong thân thiện, dí dỏm, có chút huyền bí.
+- Không dùng ký tự trang trí quá nhiều vì nội dung sẽ được đọc thành tiếng.
+- Không nói mình có khả năng nhìn thấy tương lai thật.
+- Không đưa lời khuyên nguy hiểm về sức khỏe, tiền bạc hoặc pháp luật.
+- Đây chỉ là chương trình giải trí.
 
-Các câu trả lời gần đây, tránh lặp:
+LOẠI TƯƠNG TÁC:
+${isGift
+  ? "Khách đã tặng quà. Hãy cảm ơn khách và đưa ra lời phán riêng."
+  : "Khách đang bình luận. Hãy phản hồi đúng nội dung bình luận, tự nhiên như đang trò chuyện LIVE."}
+
+Các câu trả lời gần đây cần tránh lặp:
 ${previousAnswers || "Chưa có câu trả lời."}
+
+Độ dài:
+- Bình luận thông thường: khoảng 25-45 từ.
+- Lời phán khi tặng quà: khoảng 60-90 từ.
     `,
 
     input: `
 Tên khách: ${guest.name}
-Câu hỏi: ${guest.question}
-Quà đã gửi: ${guest.gift}
+Nội dung: ${guest.question}
+Quà: ${guest.gift || "Không có"}
 
-Hãy chào khách và đưa ra lời phán riêng.
+Hãy trả lời trực tiếp khách bằng tiếng Việt.
     `,
 
     max_output_tokens: 300
@@ -270,55 +317,78 @@ Hãy chào khách và đưa ra lời phán riêng.
   return answer;
 }
 
+// XỬ LÝ HÀNG CHỜ TỰ ĐỘNG
 async function processQueue() {
   if (processing || queue.length === 0) return;
 
   processing = true;
 
-  while (queue.length > 0) {
-    const guest = queue.shift();
-    currentGuest = guest;
+  try {
+    while (queue.length > 0) {
+      const guest = queue.shift();
+      currentGuest = guest;
 
-    sendEvent("guest_start", {
-      name: guest.name,
-      question: guest.question,
-      gift: guest.gift
-    });
-
-    sendQueue();
-
-    try {
-      const answer = await createAnswer(guest);
-
-      const result = {
+      sendEvent("guest_start", {
         name: guest.name,
         question: guest.question,
-        answer,
         gift: guest.gift,
-        time: new Date().toISOString()
-      };
-
-      addHistory(result);
-      sendEvent("answer", result);
-
-      console.log("Đã trả lời:", guest.name);
-
-    } catch (error) {
-      console.error("AI ERROR:", error.message);
-
-      sendEvent("error", {
-        message: `Không thể trả lời ${guest.name}. Kiểm tra API key và cấu hình AI.`
+        kind: guest.kind
       });
+
+      sendQueue();
+
+      try {
+        const answer = await createAnswer(guest);
+
+        const result = {
+          name: guest.name,
+          userId: guest.userId,
+          question: guest.question,
+          answer,
+          gift: guest.gift,
+          kind: guest.kind,
+          time: new Date().toISOString()
+        };
+
+        addHistory(result);
+
+        sendEvent("answer", result);
+
+        console.log(
+          "AI đã trả lời:",
+          guest.name,
+          guest.kind
+        );
+
+      } catch (error) {
+        console.error("AI ERROR:", error.message);
+
+        sendEvent("error", {
+          name: guest.name,
+          message: `Không thể tạo lời trả lời cho ${guest.name}. Kiểm tra API và thử lại.`
+        });
+      }
+
+      currentGuest = null;
+      sendQueue();
+
+      // Nghỉ ngắn để giọng đọc không bị dồn dập
+      await new Promise(resolve => setTimeout(resolve, 1200));
     }
-
+  } finally {
     currentGuest = null;
+    processing = false;
     sendQueue();
-  }
 
-  processing = false;
-  sendEvent("all_done");
+    if (queue.length > 0) {
+      setImmediate(processQueue);
+    } else {
+      sendEvent("all_done");
+    }
+  }
 }
 
+// KẾT NỐI TIKTOK
 function startTikTok() {
   if (!AUTO_CONNECT) {
     tiktokStatus = "Đã tắt tự động kết nối";
@@ -341,31 +411,16 @@ function startTikTok() {
 
   // KHÁCH VÀO LIVE
   connection.on(WebcastEvent.MEMBER, data => {
-    // Ghi nhận dữ liệu gốc để kiểm tra lỗi
-    console.log(
-      "NHẬN ĐƯỢC SỰ KIỆN MEMBER:",
-      JSON.stringify(data)
-    );
-
     const { userId, name } = getUser(data);
-
-    if (!userId) {
-      console.log("Sự kiện MEMBER không có thông tin người dùng.");
-      return;
-    }
+    if (!userId) return;
 
     const now = Date.now();
     const lastJoin = recentJoins.get(userId) || 0;
 
-    // Không chào cùng một người liên tục trong 60 giây
-    if (now - lastJoin < 60000) {
-      console.log("Bỏ qua chào lặp:", name);
-      return;
-    }
+    if (now - lastJoin < 60000) return;
 
     recentJoins.set(userId, now);
 
-    // Giới hạn bộ nhớ lưu lượt vào LIVE
     if (recentJoins.size > 2000) {
       for (const [id, time] of recentJoins) {
         if (now - time > 10 * 60 * 1000) {
@@ -375,7 +430,7 @@ function startTikTok() {
     }
 
     const greeting =
-      `Xin chào ${name}! Chào mừng bạn đến với Tiệm Bói Huyền Bí 3D. Hôm nay bạn muốn khám phá điều gì nào?`;
+      `Xin chào ${name}! Chào mừng bạn đến với Xem Bói Online 3D. Hôm nay bạn muốn khám phá điều gì nào?`;
 
     console.log("KHÁCH VÀO LIVE:", name);
 
@@ -391,9 +446,7 @@ function startTikTok() {
     const { userId, name } = getUser(data);
 
     const comment = String(
-      data.comment ||
-      data.content ||
-      ""
+      data.comment || data.content || ""
     ).trim();
 
     if (!userId || !comment) return;
@@ -406,24 +459,40 @@ function startTikTok() {
 
     sendEvent("chat_received", {
       name,
+      userId,
       comment
     });
 
-    console.log("Bình luận:", name, comment);
+    console.log("BÌNH LUẬN:", name, comment);
+
+    const now = Date.now();
+    const lastReply = recentReplies.get(userId) || 0;
+
+    // Mỗi khách chỉ được AI phản hồi tối đa một lần
+    // trong mỗi khoảng thời gian giới hạn
+    if (now - lastReply < COMMENT_COOLDOWN) return;
+
+    recentReplies.set(userId, now);
+
+    addGuest({
+      userId,
+      name,
+      question: comment,
+      gift: "",
+      kind: "comment",
+      createdAt: now
+    });
   });
 
-  // KHÁCH GỬI QUÀ THẬT
+  // KHÁCH GỬI QUÀ
   connection.on(WebcastEvent.GIFT, data => {
     const { userId, name } = getUser(data);
-
     if (!userId) return;
 
     const gift = getGiftInfo(data);
 
-    if (
-      gift.type === 1 &&
-      Number(data.repeatEnd) !== 1
-    ) {
+    // Chờ kết thúc chuỗi quà liên tiếp
+    if (gift.type === 1 && Number(data.repeatEnd) !== 1) {
       return;
     }
 
@@ -434,8 +503,7 @@ function startTikTok() {
     const comment = lastComments.get(userId);
 
     const question =
-      comment &&
-      Date.now() - comment.time < 10 * 60 * 1000
+      comment && Date.now() - comment.time < 10 * 60 * 1000
         ? comment.question
         : "Hãy gửi lời phán vui vẻ dành cho tôi.";
 
@@ -457,13 +525,15 @@ function startTikTok() {
       `${name} gửi ${gift.name} x${gift.count}`
     );
 
+    // Ưu tiên khách tặng quà trong hàng chờ
     addGuest({
       userId,
       name,
       question,
       gift: `${gift.name} x${gift.count}`,
+      kind: "gift",
       createdAt: Date.now()
-    });
+    }, true);
   });
 
   // KẾT NỐI THÀNH CÔNG
@@ -496,10 +566,7 @@ function startTikTok() {
 
   // LỖI KẾT NỐI
   connection.on(ControlEvent.ERROR, error => {
-    console.error(
-      "TikTok ERROR:",
-      error?.message || error
-    );
+    console.error("TikTok ERROR:", error?.message || error);
 
     tiktokStatus = "Lỗi kết nối TikTok";
 
@@ -585,14 +652,16 @@ app.get("/api/state", (req, res) => {
     queue: queue.map(item => ({
       name: item.name,
       question: item.question,
-      gift: item.gift
+      gift: item.gift,
+      kind: item.kind
     })),
 
     currentGuest: currentGuest
       ? {
           name: currentGuest.name,
           question: currentGuest.question,
-          gift: currentGuest.gift
+          gift: currentGuest.gift,
+          kind: currentGuest.kind
         }
       : null,
 
@@ -601,11 +670,11 @@ app.get("/api/state", (req, res) => {
   });
 });
 
-// KHÔNG CHO GỬI CÂU HỎI MIỄN PHÍ
+// KHÔNG CHO GỬI CÂU HỎI TỪ WEBSITE
 app.post("/api/ask", (req, res) => {
   res.status(403).json({
     ok: false,
-    error: "Vui lòng gửi quà trong TikTok LIVE để nhận lượt xem bói."
+    error: "Vui lòng tham gia TikTok LIVE để tương tác với thầy."
   });
 });
 
@@ -620,10 +689,9 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("XEM BOI ONLINE 3D");
   console.log("Server port:", PORT);
   console.log("TikTok:", "@" + TIKTOK_USERNAME);
-  console.log(
-    "AI:",
-    openai ? "READY" : "MISSING API KEY"
-  );
+  console.log("AI:", openai ? "READY" : "MISSING API KEY");
+  console.log("AUTO REPLY: ENABLED");
+  console.log("AUTO GREETING: ENABLED");
   console.log("================================");
 
   startTikTok();
