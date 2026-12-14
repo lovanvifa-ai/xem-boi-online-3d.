@@ -366,6 +366,605 @@ document.addEventListener("fullscreenchange", () => {
   fullscreenBtn.textContent = document.fullscreenElement
     ? "⛶ THOÁT TOÀN MÀN HÌNH"
     : "⛶ TOÀN MÀN HÌNH";
-});</script>
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let voiceEnabled = false;
+let source = null;
+let speechQueue = [];
+let isSpeaking = false;
+let queue = [];
+let historyList = [];
+let notices = [];
+let giftItems = [];
+let lastQueuedSpeech = "";
+let recentGreetings = new Map();
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function showSpeech(text) {
+  $("speech").textContent = text;
+}
+
+function updateGuest(name, question) {
+  $("liveGuest").textContent = name || "Khách TikTok";
+  $("liveQuestion").textContent = question || "Đang chờ câu hỏi...";
+}
+
+function addNotice(text) {
+  notices.unshift(text);
+  notices = notices.slice(0, 8);
+  $("notifications").innerHTML =
+    notices.map(x => `<div class="alert">${safe(x)}</div>`).join("");
+}
+
+// Hàng chờ giọng đọc: không cắt ngang câu đang đọc
+function say(text) {
+  if (!voiceEnabled || !("speechSynthesis" in window)) return;
+
+  text = String(text || "").trim();
+  if (!text || text === lastQueuedSpeech) return;
+
+  lastQueuedSpeech = text;
+  speechQueue.push(text);
+  if (speechQueue.length > 20) speechQueue.shift();
+
+  playNextSpeech();
+}
+
+function playNextSpeech() {
+  if (!voiceEnabled || isSpeaking || !speechQueue.length) return;
+  if (!("speechSynthesis" in window)) return;
+
+  const text = speechQueue.shift();
+  const msg = new SpeechSynthesisUtterance(text);
+
+  msg.lang = "vi-VN";
+  msg.rate = 0.92;
+  msg.pitch = 0.95;
+  msg.volume = 1;
+
+  const voices = speechSynthesis.getVoices();
+  const voice = voices.find(v =>
+    v.lang && v.lang.toLowerCase().startsWith("vi")
+  );
+  if (voice) msg.voice = voice;
+
+  isSpeaking = true;
+
+  msg.onstart = () => {
+    $("wizard").classList.add("talking");
+  };
+
+  msg.onend = () => {
+    finishSpeech();
+  };
+
+  msg.onerror = () => {
+    finishSpeech();
+  };
+
+  speechSynthesis.speak(msg);
+}
+
+function finishSpeech() {
+  isSpeaking = false;
+  $("wizard").classList.remove("talking");
+  setTimeout(playNextSpeech, 350);
+}
+
+function renderGifts() {
+  const host = $("giftList");
+
+  if (!giftItems.length) {
+    host.innerHTML =
+      '<div class="small">🎁 Đang chờ quà thật từ TikTok LIVE...</div>';
+    return;
+  }
+
+  host.innerHTML = giftItems.slice(0, 15).map(g => {
+    const image = typeof g.giftImage === "string" &&
+      /^https:\/\//i.test(g.giftImage)
+      ? `<img class="gift-image" src="${safe(g.giftImage)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\\'gift-fallback\\'>🎁</div>'">`
+      : '<div class="gift-fallback">🎁</div>';
+
+    return `<div class="gift">
+      ${image}
+      <div class="gift-details">
+        <div class="gift-name">${safe(g.gift || "Quà TikTok")}</div>
+        <div class="gift-meta">${safe(g.name || "Khách LIVE")} · x${safe(g.count || 1)}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderQueue() {
+  $("queue").innerHTML = queue.length
+    ? queue.map((x, i) => `
+      <div class="queue-item">
+        <b>${i + 1}. ${safe(x.name)}</b><br>
+        🎁 ${safe(x.gift || "Đã gửi bình luận")}<br>
+        <span class="small">❓ ${safe(x.question || "Chưa có câu hỏi")}</span>
+      </div>`).join("")
+    : '<div class="small">Chưa có khách đang chờ.</div>';
+
+  $("queueCount").textContent = queue.length + " khách đang chờ";
+}
+
+function renderHistory() {
+  $("history").innerHTML = historyList.length
+    ? historyList.slice(0, 8).map(x => `
+      <div class="history-item">
+        <b>🔮 ${safe(x.name)}</b><br>
+        <span class="small">${safe(x.question)}</span><br>
+        ${safe(x.answer)}
+      </div>`).join("")
+    : '<div class="small">Chưa có lịch sử.</div>';
+}
+
+function handleEvent(e) {
+  const name = e.name || "Khách TikTok";
+
+  switch (e.type) {
+    case "connected":
+      $("processStatus").textContent = "Đã kết nối luồng sự kiện.";
+      break;
+
+    case "tiktok_status":
+      $("tiktok").textContent = e.status || "Đang cập nhật";
+      break;
+
+    case "member_join": {
+      const now = Date.now();
+      const previous = recentGreetings.get(name) || 0;
+
+      if (now - previous > 60000) {
+        recentGreetings.set(name, now);
+
+        const greeting =
+          "Xin chào " + name +
+          "! Chào mừng con đến với phòng Xem Bói Online 3D. " +
+          "Hãy để lại bình luận để thầy xem vận mệnh nhé!";
+
+        showSpeech(greeting);
+        say(greeting);
+        addNotice("👋 " + name + " vừa tham gia LIVE.");
+      }
+      break;
+    }
+
+    case "chat_received":
+      updateGuest(name, e.comment || "");
+      addNotice("💬 " + name + ": " + (e.comment || ""));
+      // Máy chủ sẽ xử lý bình luận và gửi sự kiện answer về.
+      break;
+
+    case "gift_received": {
+      updateGuest(name, e.question || "");
+
+      giftItems.unshift({
+        name,
+        gift: e.gift || "Quà TikTok",
+        giftImage: e.giftImage || "",
+        count: e.count || 1,
+        time: e.time || Date.now()
+      });
+
+      giftItems = giftItems.slice(0, 30);
+      renderGifts();
+
+      const thanks =
+        "Cảm ơn " + name + " đã gửi " +
+        (e.gift || "quà") +
+        ". Thầy đang chuẩn bị lời phán dành riêng cho con.";
+
+      showSpeech(thanks);
+      say(thanks);
+      addNotice("🎁 " + name + " gửi " +
+        (e.gift || "quà") + " x" + (e.count || 1));
+      break;
+    }
+
+    case "queue":
+      if (Array.isArray(e.queue)) {
+        queue = e.queue;
+        renderQueue();
+      }
+      break;
+
+    case "guest_start":
+      updateGuest(name, e.question || "");
+      showSpeech("🔮 Thầy đang xem vận mệnh cho " + name + "...");
+      $("answer").textContent = "Thầy đang chuẩn bị lời phán...";
+      break;
+
+    case "answer": {
+      updateGuest(name, e.question || "");
+      $("answer").textContent = e.answer || "Chưa nhận được lời phán.";
+
+      showSpeech(name + " ơi! Thầy đã có lời phán dành cho con.");
+
+      historyList.unshift(e);
+      historyList = historyList.slice(0, 30);
+      renderHistory();
+
+      say(name + " ơi! " + (e.answer || ""));
+      addNotice("✨ Thầy đã trả lời xong cho " + name);
+      break;
+    }
+
+    case "notice":
+      $("processStatus").textContent =
+        e.message || "Có thông báo mới.";
+      addNotice("📢 " + (e.message || "Thông báo mới"));
+      break;
+
+    case "error":
+      $("processStatus").textContent =
+        e.message || "Có lỗi xảy ra.";
+      showSpeech("Thầy đang gặp sự cố. Xin con chờ một chút.");
+      break;
+
+    case "all_done":
+      $("processStatus").textContent =
+        "Đã xử lý hết hàng chờ. Đang đợi khách mới.";
+      break;
+  }
+}
+
+async function checkStatus() {
+  try {
+    const r = await fetch("/api/status", { cache: "no-store" });
+    if (!r.ok) throw new Error("Server error");
+
+    const d = await r.json();
+
+    $("connection").textContent = "🟢 Máy chủ: Đang hoạt động";
+    $("tiktok").textContent = d.tiktokStatus || "Chưa rõ trạng thái";
+    $("aiStatus").textContent = "AI: " + (d.aiStatus || "Chưa rõ");
+    $("processStatus").textContent =
+      "Hàng chờ: " + (d.waiting ?? 0) +
+      " · Đang xử lý: " + (d.processing ? "Có" : "Không");
+
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let voiceEnabled = false;
+let speechQueue = [];
+let isSpeaking = false;
+let lastQueuedSpeech = "";
+let queue = [];
+let giftItems = [];
+let historyList = [];
+let recentGreetings = {};
+
+function addNotice(message) {
+  const box = $("notices");
+  if (!box) return;
+
+  const item = document.createElement("div");
+  item.textContent = message;
+  box.prepend(item);
+
+  while (box.children.length > 30) {
+    box.lastChild.remove();
+  }
+}
+
+function showSpeech(message) {
+  if ($("speech")) $("speech").textContent = message;
+}
+
+function say(message) {
+  if (!voiceEnabled || !message) return;
+
+  message = String(message).trim();
+  if (!message || message === lastQueuedSpeech) return;
+
+  lastQueuedSpeech = message;
+  speechQueue.push(message);
+  playNextSpeech();
+}
+
+function playNextSpeech() {
+  if (!voiceEnabled || isSpeaking || speechQueue.length === 0) return;
+
+  const message = speechQueue.shift();
+  isSpeaking = true;
+
+  const utterance = new SpeechSynthesisUtterance(message);
+  utterance.lang = "vi-VN";
+  utterance.rate = 0.95;
+  utterance.pitch = 1;
+
+  utterance.onend = () => {
+    isSpeaking = false;
+    playNextSpeech();
+  };
+
+  utterance.onerror = () => {
+    isSpeaking = false;
+    playNextSpeech();
+  };
+
+  speechSynthesis.speak(utterance);
+}
+
+function renderQueue() {
+  const box = $("queue");
+  if (!box) return;
+
+  box.innerHTML = "";
+
+  queue.forEach((item, index) => {
+    const div = document.createElement("div");
+    div.textContent =
+      (index + 1) + ". " + (item.name || "Khách") +
+      (item.question ? " - " + item.question : "");
+    box.appendChild(div);
+  });
+
+  if ($("queueCount")) {
+    $("queueCount").textContent = queue.length;
+  }
+}
+
+function renderGifts() {
+  const box = $("giftList") || $("gifts");
+  if (!box) return;
+
+  box.innerHTML = "";
+
+  giftItems.forEach(item => {
+    const div = document.createElement("div");
+    div.textContent =
+      "🎁 " + (item.name || "Khách") +
+      " - " + (item.gift || "Quà") +
+      " x" + (item.count || 1);
+    box.appendChild(div);
+  });
+}
+
+function renderHistory() {
+  const box = $("history");
+  if (!box) return;
+
+  box.innerHTML = "";
+
+  historyList.forEach(item => {
+    const div = document.createElement("div");
+    div.textContent =
+      (item.name || "Khách") + ": " +
+      (item.answer || "Chưa có lời phán");
+    box.appendChild(div);
+  });
+}
+
+function updateGuest(name, question) {
+  const guest = $("guestName");
+  const questionBox = $("guestQuestion");
+
+  if (guest) guest.textContent = name || "Khách";
+  if (questionBox) questionBox.textContent = question || "";
+}
+
+function handleEvent(e) {
+  if (!e || typeof e !== "object") return;
+
+  const name = e.name || e.username || "con";
+
+  switch (e.type || e.event) {
+    case "member_join": {
+      const now = Date.now();
+
+      if (!recentGreetings[name] || now - recentGreetings[name] > 60000) {
+        recentGreetings[name] = now;
+
+        const greeting =
+          "Thầy chào " + name +
+          " đã ghé vào xem bói. Con muốn hỏi điều gì nào?";
+
+        showSpeech(greeting);
+        say(greeting);
+        addNotice("👋 " + name + " vừa vào phòng");
+      }
+      break;
+    }
+
+    case "chat_received":
+      addNotice("💬 " + name + ": " + (e.comment || e.text || ""));
+      break;
+
+    case "gift_received": {
+      giftItems.unshift(e);
+      giftItems = giftItems.slice(0, 30);
+      renderGifts();
+
+      const thanks =
+        "Cảm ơn " + name + " đã gửi " +
+        (e.gift || "quà") +
+        ". Thầy đang chuẩn bị lời phán dành riêng cho con.";
+
+      showSpeech(thanks);
+      say(thanks);
+
+      addNotice(
+        "🎁 " + name + " gửi " +
+        (e.gift || "quà") + " x" + (e.count || 1)
+      );
+      break;
+    }
+
+    case "queue":
+      if (Array.isArray(e.queue)) {
+        queue = e.queue;
+        renderQueue();
+      }
+      break;
+
+    case "guest_start":
+      updateGuest(name, e.question || "");
+      showSpeech("🔮 Thầy đang xem vận mệnh cho " + name + "...");
+      if ($("answer")) {
+        $("answer").textContent = "Thầy đang chuẩn bị lời phán...";
+      }
+      break;
+
+    case "answer": {
+      updateGuest(name, e.question || "");
+
+      if ($("answer")) {
+        $("answer").textContent = e.answer || "Chưa nhận được lời phán.";
+      }
+
+      showSpeech(name + " ơi! Thầy đã có lời phán dành cho con.");
+
+      historyList.unshift(e);
+      historyList = historyList.slice(0, 30);
+      renderHistory();
+
+      say(name + " ơi! " + (e.answer || ""));
+      addNotice("✨ Thầy đã trả lời xong cho " + name);
+      break;
+    }
+
+    case "notice":
+      if ($("processStatus")) {
+        $("processStatus").textContent =
+          e.message || "Có thông báo mới.";
+      }
+      addNotice("📢 " + (e.message || "Thông báo mới"));
+      break;
+
+    case "error":
+      addNotice("⚠️ " + (e.message || "Đã xảy ra lỗi"));
+      break;
+  }
+}
+
+function connectEvents() {
+  if (typeof EventSource === "undefined") return;
+
+  const source = new EventSource("/api/events");
+
+  source.onmessage = event => {
+    try {
+      handleEvent(JSON.parse(event.data));
+    } catch (error) {
+      console.error("Lỗi nhận sự kiện:", error);
+    }
+  };
+
+  source.onerror = () => {
+    if ($("tiktok")) $("tiktok").textContent = "Đang kết nối lại...";
+  };
+
+  source.onopen = () => {
+    if ($("tiktok")) $("tiktok").textContent = "Đã kết nối";
+  };
+}
+
+async function checkStatus() {
+  try {
+    const response = await fetch("/api/status");
+    const data = await response.json();
+
+    if ($("tiktok")) {
+      $("tiktok").textContent =
+        data.connected ? "TikTok LIVE: Đã kết nối" :
+        "TikTok LIVE: Chưa kết nối";
+    }
+
+    if ($("aiStatus")) {
+      $("aiStatus").textContent =
+        data.aiReady ? "AI: Sẵn sàng" : "AI: Chưa sẵn sàng";
+    }
+  } catch (error) {
+    if ($("processStatus")) {
+      $("processStatus").textContent = "Đang kiểm tra máy chủ...";
+    }
+  }
+}
+
+async function loadState() {
+  try {
+    const response = await fetch("/api/state");
+    const data = await response.json();
+
+    if (Array.isArray(data.queue)) {
+      queue = data.queue;
+      renderQueue();
+    }
+
+    if (Array.isArray(data.history)) {
+      historyList = data.history;
+      renderHistory();
+    }
+  } catch (error) {
+    console.log("Chưa tải được dữ liệu.");
+  }
+}
+
+const speakButton = $("speak");
+if (speakButton) {
+  speakButton.addEventListener("click", () => {
+    voiceEnabled = true;
+
+    if (speechSynthesis) {
+      speechSynthesis.cancel();
+    }
+
+    speechQueue = [];
+    isSpeaking = false;
+    lastQueuedSpeech = "";
+
+    say("Thầy bói đã sẵn sàng. Xin chào mọi người!");
+    addNotice("🔊 Đã bật giọng nói AI");
+  });
+}
+
+const stopButton = $("stop");
+if (stopButton) {
+  stopButton.addEventListener("click", () => {
+    speechQueue = [];
+    isSpeaking = false;
+    lastQueuedSpeech = "";
+
+    if (speechSynthesis) speechSynthesis.cancel();
+  });
+}
+
+const fullscreenButton = $("fullscreenBtn");
+if (fullscreenButton) {
+  fullscreenButton.addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (error) {
+      addNotice("⚠️ Không thể bật toàn màn hình.");
+    }
+  });
+}
+
+loadState();
+checkStatus();
+connectEvents();
+
+setInterval(checkStatus, 10000);
+</script>
+
 </body>
 </html>
