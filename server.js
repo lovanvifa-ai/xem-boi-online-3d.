@@ -38,7 +38,7 @@ let reconnectTimer = null;
 const clients = new Set();
 const queue = [];
 const answerHistory = [];
-const recentQuestions = new Map();
+const giftHistory = [];
 const lastComments = new Map();
 const recentJoins = new Map();
 
@@ -83,8 +83,55 @@ function getUser(data) {
   };
 }
 
+function firstImageUrl(...values) {
+  for (const value of values) {
+    const candidates = [];
+
+    if (typeof value === "string") {
+      candidates.push(value);
+    }
+
+    if (Array.isArray(value)) {
+      candidates.push(...value);
+    }
+
+    if (value && typeof value === "object") {
+      candidates.push(value.url, value.uri, value.src);
+      candidates.push(...(value.urlList || value.url_list || []));
+    }
+
+    for (const candidate of candidates) {
+      if (
+        typeof candidate === "string" &&
+        /^https:\/\//i.test(candidate)
+      ) {
+        return candidate;
+      }
+    }
+  }
+
+  return "";
+}
+
 function getGiftInfo(data) {
-  const gift = data.extendedGiftInfo || data.gift || {};
+  const gift =
+    data.extendedGiftInfo ||
+    data.gift ||
+    data.giftDetails ||
+    {};
+
+  const image = firstImageUrl(
+    gift.image,
+    gift.icon,
+    gift.picture,
+    gift.imageUrl,
+    gift.image_url,
+    gift.giftImage,
+    gift.giftPictureUrl,
+    data.giftImage,
+    data.giftPictureUrl,
+    data.image
+  );
 
   return {
     name:
@@ -92,12 +139,23 @@ function getGiftInfo(data) {
       gift.giftName ||
       data.giftName ||
       "Quà TikTok",
+
+    id: String(
+      gift.id ??
+      gift.giftId ??
+      data.giftId ??
+      ""
+    ),
+
+    image,
+
     type: Number(
       gift.type ??
       gift.giftType ??
       data.giftType ??
       0
     ),
+
     diamonds: Number(
       gift.diamondCount ??
       gift.diamond_count ??
@@ -106,8 +164,20 @@ function getGiftInfo(data) {
       data.coins ??
       0
     ),
-    count: Math.max(1, Number(data.repeatCount || 1))
+
+    count: Math.max(
+      1,
+      Number(data.repeatCount || 1)
+    )
   };
+}
+
+function rememberGift(item) {
+  giftHistory.unshift(item);
+
+  if (giftHistory.length > 20) {
+    giftHistory.pop();
+  }
 }
 
 function sendQueue() {
@@ -118,6 +188,7 @@ function sendQueue() {
       gift: item.gift,
       state: "waiting"
     })),
+
     currentGuest: currentGuest
       ? {
           name: currentGuest.name,
@@ -157,6 +228,7 @@ async function createAnswer(guest) {
 
   const response = await openai.responses.create({
     model: MODEL,
+
     instructions: `
 Bạn là THẦY BÓI AI của chương trình TIỆM BÓI HUYỀN BÍ 3D.
 
@@ -174,6 +246,7 @@ Phong cách:
 Các câu trả lời gần đây, tránh lặp:
 ${previousAnswers || "Chưa có câu trả lời."}
     `,
+
     input: `
 Tên khách: ${guest.name}
 Câu hỏi: ${guest.question}
@@ -181,10 +254,13 @@ Quà đã gửi: ${guest.gift}
 
 Hãy chào khách và đưa ra lời phán riêng.
     `,
+
     max_output_tokens: 300
   });
 
-  const answer = String(response.output_text || "").trim();
+  const answer = String(
+    response.output_text || ""
+  ).trim();
 
   if (!answer) {
     throw new Error("AI không tạo được câu trả lời.");
@@ -225,6 +301,7 @@ async function processQueue() {
       sendEvent("answer", result);
 
       console.log("Đã trả lời:", guest.name);
+
     } catch (error) {
       console.error("AI ERROR:", error.message);
 
@@ -250,20 +327,24 @@ function startTikTok() {
   if (liveConnection) return;
 
   console.log("Đang kết nối TikTok:", TIKTOK_USERNAME);
+
   tiktokStatus = "Đang kết nối TikTok LIVE";
 
-  const connection = new TikTokLiveConnection(TIKTOK_USERNAME, {
-    enableExtendedGiftInfo: true
-  });
+  const connection = new TikTokLiveConnection(
+    TIKTOK_USERNAME,
+    {
+      enableExtendedGiftInfo: true
+    }
+  );
 
   liveConnection = connection;
 
   // KHÁCH VÀO LIVE
   connection.on(WebcastEvent.MEMBER, data => {
     const { userId, name } = getUser(data);
+
     if (!userId) return;
 
-    // Chống chào lặp cùng một người trong 60 giây.
     const now = Date.now();
     const lastJoin = recentJoins.get(userId) || 0;
 
@@ -283,8 +364,11 @@ function startTikTok() {
   // KHÁCH BÌNH LUẬN
   connection.on(WebcastEvent.CHAT, data => {
     const { userId, name } = getUser(data);
+
     const comment = String(
-      data.comment || data.content || ""
+      data.comment ||
+      data.content ||
+      ""
     ).trim();
 
     if (!userId || !comment) return;
@@ -303,15 +387,19 @@ function startTikTok() {
     console.log("Bình luận:", name, comment);
   });
 
-  // KHÁCH GỬI QUÀ
+  // KHÁCH GỬI QUÀ THẬT
   connection.on(WebcastEvent.GIFT, data => {
     const { userId, name } = getUser(data);
+
     if (!userId) return;
 
     const gift = getGiftInfo(data);
 
     // Chỉ xử lý streak khi đã kết thúc.
-    if (gift.type === 1 && Number(data.repeatEnd) !== 1) {
+    if (
+      gift.type === 1 &&
+      Number(data.repeatEnd) !== 1
+    ) {
       return;
     }
 
@@ -322,17 +410,25 @@ function startTikTok() {
     const comment = lastComments.get(userId);
 
     const question =
-      comment && Date.now() - comment.time < 10 * 60 * 1000
+      comment &&
+      Date.now() - comment.time < 10 * 60 * 1000
         ? comment.question
         : "Hãy gửi lời phán vui vẻ dành cho tôi.";
 
-    sendEvent("gift_received", {
+    const giftEvent = {
       name,
       gift: gift.name,
+      giftId: gift.id,
+      giftImage: gift.image,
       count: gift.count,
       diamonds: totalDiamonds,
-      question
-    });
+      question,
+      time: new Date().toISOString()
+    };
+
+    rememberGift(giftEvent);
+
+    sendEvent("gift_received", giftEvent);
 
     console.log(
       `${name} gửi ${gift.name} x${gift.count}`
@@ -366,12 +462,22 @@ function startTikTok() {
       status: tiktokStatus
     });
 
-    if (reconnectTimer) clearTimeout(reconnectTimer);
-    reconnectTimer = setTimeout(startTikTok, 30000);
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+    }
+
+    reconnectTimer = setTimeout(
+      startTikTok,
+      30000
+    );
   });
 
   connection.on(ControlEvent.ERROR, error => {
-    console.error("TikTok ERROR:", error?.message || error);
+    console.error(
+      "TikTok ERROR:",
+      error?.message || error
+    );
+
     tiktokStatus = "Lỗi kết nối TikTok";
 
     sendEvent("tiktok_status", {
@@ -380,13 +486,22 @@ function startTikTok() {
   });
 
   connection.connect().catch(error => {
-    console.error("Không kết nối được TikTok:", error.message);
+    console.error(
+      "Không kết nối được TikTok:",
+      error.message
+    );
 
     tiktokStatus = "Chưa kết nối được - chờ thử lại";
     liveConnection = null;
 
-    if (reconnectTimer) clearTimeout(reconnectTimer);
-    reconnectTimer = setTimeout(startTikTok, 30000);
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+    }
+
+    reconnectTimer = setTimeout(
+      startTikTok,
+      30000
+    );
   });
 }
 
@@ -395,12 +510,16 @@ app.get("/api/status", (req, res) => {
   res.json({
     ok: true,
     server: "online",
-    aiStatus: openai ? "Đã cấu hình AI" : "Thiếu API key",
+    aiStatus: openai
+      ? "Đã cấu hình AI"
+      : "Thiếu API key",
+
     tiktokStatus,
     tiktokUsername: "@" + TIKTOK_USERNAME,
     waiting: queue.length,
     processing: Boolean(currentGuest),
-    history: answerHistory.length
+    history: answerHistory.length,
+    gifts: giftHistory.length
   });
 });
 
@@ -413,9 +532,21 @@ app.get("/api/health", (req, res) => {
 
 // SỰ KIỆN THỜI GIAN THỰC
 app.get("/api/events", (req, res) => {
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache, no-transform");
-  res.setHeader("Connection", "keep-alive");
+  res.setHeader(
+    "Content-Type",
+    "text/event-stream"
+  );
+
+  res.setHeader(
+    "Cache-Control",
+    "no-cache, no-transform"
+  );
+
+  res.setHeader(
+    "Connection",
+    "keep-alive"
+  );
+
   res.flushHeaders?.();
 
   res.write(`data: ${JSON.stringify({
@@ -440,15 +571,17 @@ app.get("/api/events", (req, res) => {
   });
 });
 
-// TRẠNG THÁI HÀNG CHỜ
+// TRẠNG THÁI HÀNG CHỜ VÀ QUÀ
 app.get("/api/state", (req, res) => {
   res.json({
     ok: true,
+
     queue: queue.map(item => ({
       name: item.name,
       question: item.question,
       gift: item.gift
     })),
+
     currentGuest: currentGuest
       ? {
           name: currentGuest.name,
@@ -456,7 +589,9 @@ app.get("/api/state", (req, res) => {
           gift: currentGuest.gift
         }
       : null,
-    history: answerHistory
+
+    history: answerHistory,
+    giftHistory
   });
 });
 
@@ -469,7 +604,9 @@ app.post("/api/ask", (req, res) => {
 });
 
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(
+    path.join(__dirname, "public", "index.html")
+  );
 });
 
 app.listen(PORT, "0.0.0.0", () => {
@@ -477,7 +614,10 @@ app.listen(PORT, "0.0.0.0", () => {
   console.log("XEM BOI ONLINE 3D");
   console.log("Server port:", PORT);
   console.log("TikTok:", "@" + TIKTOK_USERNAME);
-  console.log("AI:", openai ? "READY" : "MISSING API KEY");
+  console.log(
+    "AI:",
+    openai ? "READY" : "MISSING API KEY"
+  );
   console.log("================================");
 
   startTikTok();
