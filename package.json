@@ -1,7 +1,8 @@
 
 {
-  "name": "tiem-boi-huyen-bi-3d",
+  "name": "xem-boi-online-3d",
   "version": "2.0.0",
+  "private": true,
   "type": "module",
   "main": "server.js",
   "scripts": {
@@ -12,6 +13,7 @@
   },
   "dependencies": {
     "express": "^5.1.0",
-    "openai": "^6.0.0"
+    "openai": "^6.0.0",
+    "tiktok-live-connector": "^2.6.0"
   }
 }
