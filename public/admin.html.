@@ -789,6 +789,187 @@ if("speechSynthesis" in window){
  speechSynthesis.getVoices();
  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
 }
+
+<script>
+const API = "";
+
+const statusEl = document.getElementById("status");
+const guestEl = document.getElementById("guest");
+const questionEl = document.getElementById("question");
+const answerEl = document.getElementById("answer");
+
+let voiceEnabled = false;
+let speaking = false;
+let lastAnswer = "";
+
+function setStatus(message) {
+  if (statusEl) statusEl.textContent = message;
+}
+
+function speak(text) {
+  if (!voiceEnabled || !("speechSynthesis" in window)) return;
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "vi-VN";
+  utterance.rate = 0.95;
+  utterance.pitch = 1.05;
+
+  const voices = speechSynthesis.getVoices();
+  const vietnameseVoice = voices.find(v => v.lang.toLowerCase().includes("vi"));
+
+  if (vietnameseVoice) utterance.voice = vietnameseVoice;
+
+  speaking = true;
+  utterance.onend = () => speaking = false;
+  speechSynthesis.speak(utterance);
+}
+
+function showMessage(message) {
+  if (answerEl) answerEl.textContent = message;
+}
+
+function showGuest(name, question = "") {
+  if (guestEl) guestEl.textContent = name || "Vị khách bí ẩn";
+  if (questionEl) questionEl.textContent = question;
+}
+
+function connectEvents() {
+  const events = new EventSource(API + "/api/events");
+
+  events.onopen = () => setStatus("🟢 Đã kết nối TikTok LIVE");
+  events.onerror = () => setStatus("🟠 Đang kết nối lại máy chủ...");
+
+  events.onmessage = event => {
+    try {
+      handleEvent(JSON.parse(event.data));
+    } catch (error) {
+      console.error("Lỗi đọc sự kiện:", error);
+    }
+  };
+}
+
+function handleEvent(data) {
+  const type = data.type;
+  const payload = data.data || data;
+
+  if (type === "member_join") {
+    const name = payload.nickname || payload.uniqueId || payload.username || "bạn mới";
+    showGuest(name);
+    showMessage("🔮 Xin chào " + name + "! Chào mừng bạn đến với Tiệm Bói Huyền Bí.");
+    speak("Xin chào " + name + "! Chào mừng bạn đến với Tiệm Bói Huyền Bí.");
+  }
+
+  if (type === "chat_received") {
+    const name = payload.nickname || payload.uniqueId || "Khách";
+    const comment = payload.comment || payload.text || "";
+    showGuest(name, comment);
+  }
+
+  if (type === "gift_received") {
+    const name = payload.nickname || payload.uniqueId || "Khách";
+    const gift = payload.giftName || payload.gift || "món quà";
+    showGuest(name);
+    showMessage("🎁 " + name + " vừa gửi " + gift + ". Đang chờ thầy bói AI...");
+    speak("Cảm ơn " + name + " đã gửi quà. Thầy bói đang chuẩn bị thông điệp dành cho bạn.");
+  }
+
+  if (type === "guest_start") {
+    const name = payload.nickname || payload.username || "Vị khách";
+    showGuest(name, payload.question || "");
+    showMessage("🔮 Thầy bói AI đang xem thông điệp dành cho " + name + "...");
+  }
+
+  if (type === "answer") {
+    const name = payload.nickname || payload.username || "Vị khách";
+    const answer = payload.answer || payload.text || payload.message || "";
+
+    if (answer) {
+      showGuest(name, payload.question || "");
+      showMessage(answer);
+      lastAnswer = answer;
+      speak(answer);
+    }
+  }
+
+  if (type === "queue") {
+    const count = payload.length ?? payload.count;
+    if (count !== undefined) {
+      setStatus("🟢 Đang hoạt động · Hàng chờ: " + count);
+    }
+  }
+
+  if (type === "notice") {
+    showMessage(payload.message || "Tiệm Bói Huyền Bí đang hoạt động.");
+  }
+
+  if (type === "error") {
+    showMessage("⚠️ " + (payload.message || "Có lỗi xảy ra."));
+  }
+
+  if (type === "all_done") {
+    showMessage("✨ Đã xem xong cho các vị khách. Thầy bói đang chờ món quà tiếp theo.");
+  }
+}
+
+async function loadStatus() {
+  try {
+    const response = await fetch(API + "/api/status");
+    const data = await response.json();
+
+    if (data.connected !== undefined) {
+      setStatus(data.connected ? "🟢 TikTok LIVE đã kết nối" : "🟠 Chưa kết nối TikTok LIVE");
+    }
+  } catch (error) {
+    setStatus("🔴 Không kết nối được máy chủ");
+  }
+}
+
+async function loadState() {
+  try {
+    const response = await fetch(API + "/api/state");
+    const data = await response.json();
+
+    if (data.currentGuest) {
+      showGuest(data.currentGuest.nickname || data.currentGuest.username);
+    }
+  } catch (error) {
+    console.log("Chưa tải được trạng thái.");
+  }
+}
+
+function enableVoice() {
+  voiceEnabled = true;
+
+  if ("speechSynthesis" in window) {
+    speechSynthesis.getVoices();
+    speak("Giọng nói thầy bói AI đã được bật. Xin chào quý khách.");
+  }
+
+  const button = document.getElementById("enableVoice");
+  if (button) button.textContent = "🔊 GIỌNG AI ĐÃ BẬT";
+}
+
+function stopVoice() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  speaking = false;
+}
+
+function askForGift() {
+  alert("Bạn cần gửi quà trong TikTok LIVE để được xem bói. Hãy chọn một món quà để tham gia nhé!");
+}
+
+window.enableVoice = enableVoice;
+window.stopVoice = stopVoice;
+window.askForGift = askForGift;
+
+connectEvents();
+loadStatus();
+loadState();
+
+setInterval(loadStatus, 10000);
 </script>
 </body>
 </html>
+
