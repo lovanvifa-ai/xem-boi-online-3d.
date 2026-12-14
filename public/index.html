@@ -3,968 +3,505 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#160927">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#160629">
 <title>XEM BÓI ONLINE 3D</title>
 <style>
-.fullscreen-btn {
-  background: linear-gradient(110deg,#512477,#b45aff);
-  color: white;
-  border: 2px solid #ffe09a;
-  border-radius: 12px;
-  padding: 10px 13px;
-  font-size: 12px;
-  font-weight: bold;
-  white-space: nowrap;
-  box-shadow: 0 0 15px #b45aff88;
-}
-
-html:fullscreen,
-html:fullscreen body {
-  width: 100%;
-  min-height: 100%;
-  overflow: auto;
-}
-
-html:fullscreen .app {
-  min-height: 100vh;
+:root{
+ --gold:#ffd45e;
+ --purple:#21083f;
+ --panel:rgba(27,5,52,.94);
 }
 *{box-sizing:border-box}
-:root{--gold:#ffdc83;--gold2:#b77b36}
-html,body{margin:0;width:100%;min-height:100%;font-family:Arial,sans-serif;color:white;background:#10071d}
-body{background-image:radial-gradient(ellipse at 50% 20%,#572477 0,transparent 55%),linear-gradient(135deg,#10071d,#211039 55%,#090510)}
-button{font:inherit;cursor:pointer}
-.app{max-width:1600px;margin:auto;min-height:100vh}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px;border-bottom:2px solid var(--gold2);background:#13091ff2;box-shadow:0 0 20px #a64dff55}
-.brand{font-size:clamp(17px,3vw,30px);font-weight:1000;color:var(--gold);text-shadow:0 0 12px #ffad3e,0 0 25px #b65aff;letter-spacing:1px}
-.subtitle{color:#f6d8a0;font-style:italic;margin-top:4px;font-size:12px}
-.status{font-size:12px;color:#9cffb2;margin-top:5px}
-.live{background:#e51b48;border:2px solid #ff8da9;border-radius:30px;padding:10px 17px;font-weight:bold;white-space:nowrap;box-shadow:0 0 18px #ff174c88}
-.layout{display:grid;grid-template-columns:190px minmax(300px,1fr) 320px;gap:12px;padding:12px}
-.column{min-width:0}
-.panel{background:linear-gradient(145deg,#28133eec,#10091ff5);border:2px solid var(--gold2);border-radius:17px;padding:13px;box-shadow:0 0 14px #a44aff35,inset 0 0 15px #0008}
-.panel h2{color:var(--gold);font-size:15px;margin:0 0 12px;text-shadow:0 0 9px #e5a34a}
-.gift-panel{height:100%}
-.gift-list{display:grid;gap:8px;max-height:590px;overflow-y:auto;padding-right:3px}
-.gift{display:flex;align-items:center;gap:10px;min-width:0;padding:9px;border-radius:12px;background:linear-gradient(110deg,#321c49,#1c102e);border:1px solid #a45dcc}
-.gift-image,.gift-fallback{width:42px;height:42px;flex:0 0 42px;object-fit:contain;border-radius:9px;background:#140a24}
-.gift-fallback{display:grid;place-items:center;font-size:27px}
-.gift-details{min-width:0;flex:1}
-.gift-name{font-size:13px;color:#ffe8ba;font-weight:bold;overflow-wrap:anywhere}
-.gift-meta{font-size:11px;color:#e8d6f4;margin-top:3px;line-height:1.4}
-.gift-note{font-size:11px;color:#e8d6f4;text-align:center;line-height:1.5;margin-top:12px}
-.scene{min-height:590px;height:100%;position:relative;overflow:hidden;border-radius:19px;border:3px solid #d49a4c;background:radial-gradient(ellipse at 50% 65%,#a44ce7aa,transparent 35%),radial-gradient(ellipse at 50% 20%,#542b88,transparent 60%),linear-gradient(#160b34,#39205a 55%,#160b26);box-shadow:0 0 25px #b45aff77,inset 0 0 45px #090414}
-.scene:before{content:"";position:absolute;inset:0;background:radial-gradient(2px 2px at 10% 20%,#fff,transparent),radial-gradient(2px 2px at 25% 42%,#ffe4a0,transparent),radial-gradient(2px 2px at 80% 22%,#fff,transparent),radial-gradient(2px 2px at 92% 55%,#ffe4a0,transparent),radial-gradient(2px 2px at 65% 12%,#fff,transparent);animation:stars 3s infinite alternate}
-@keyframes stars{to{opacity:.35}}
-.moon{position:absolute;right:12%;top:12%;width:90px;height:90px;border-radius:50%;background:#fff0c0;box-shadow:0 0 35px #ffe5a0,0 0 90px #ffe5a077}
-.pavilion{position:absolute;bottom:0;left:0;right:0;height:150px;background:linear-gradient(#80513e,#241329);border-top:5px solid #d8a35a}
-.pavilion:before{content:"";position:absolute;left:3%;right:3%;top:-75px;height:75px;background:#6f4050;clip-path:polygon(50% 0,100% 100%,0 100%);border-top:4px solid var(--gold)}
-.lantern{position:absolute;top:28%;width:35px;height:55px;background:linear-gradient(90deg,#9d4d16,#ffe6a0,#9d4d16);border:2px solid #ffd47a;border-radius:8px;box-shadow:0 0 25px #ffb33d}
-.lantern.left{left:9%}.lantern.right{right:9%}
-.ring{position:absolute;left:50%;top:43%;width:240px;height:240px;transform:translate(-50%,-50%);border:3px solid #e2a7ff;border-radius:50%;box-shadow:0 0 30px #c65cff,inset 0 0 30px #c65cff;animation:rotate 25s linear infinite}
-.ring:before,.ring:after{content:"";position:absolute;inset:17px;border:2px dashed #ffdf91;border-radius:50%}
-.ring:after{inset:42px;border-style:solid}
-@keyframes rotate{to{transform:translate(-50%,-50%) rotate(360deg)}}
-.wizard-area{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);z-index:3;text-align:center;animation:float 3s ease-in-out infinite}
-@keyframes float{50%{margin-top:-12px}}
-.wizard{font-size:clamp(105px,17vw,185px);filter:drop-shadow(0 8px 20px #000)}
-.wizard.talking{animation:talk .4s infinite alternate}
-@keyframes talk{to{transform:scale(1.07)}}
-.wizard-label{display:inline-block;padding:8px 25px;background:#210d28;border:2px solid var(--gold);border-radius:30px;color:var(--gold);font-weight:bold;text-shadow:0 0 10px #ffb84b}
-.crystal{position:absolute;left:50%;top:68%;transform:translate(-50%,-50%);font-size:65px;z-index:4;filter:drop-shadow(0 0 22px #e7a0ff);animation:crystal 2s infinite alternate}
-@keyframes crystal{to{transform:translate(-50%,-50%) scale(1.15)}}
-.speech{position:absolute;top:12px;left:5%;width:90%;z-index:6;text-align:center;padding:12px;background:#170c2aee;border:2px solid var(--gold);border-radius:15px;color:#ffe7a5;font-weight:bold;font-size:14px;line-height:1.5}
-.request{position:absolute;bottom:10px;left:3%;right:3%;z-index:7;padding:13px;background:#140a24f2;border:2px solid var(--gold);border-radius:14px;box-shadow:0 0 20px #d48aff55}
-.request-title{font-size:12px;color:var(--gold);font-weight:bold}
-.request-name{font-size:16px;font-weight:bold;margin:7px 0}
-.request-question{font-size:13px;line-height:1.5;color:#f4e5ff}
-.bottom-left{margin-top:12px}
-.alert{padding:10px;margin:7px 0;background:#321b47;border-left:4px solid var(--gold);border-radius:9px;font-size:12px;line-height:1.5}
-.info-panel{margin-bottom:12px}
-.tag{display:inline-block;padding:7px 11px;border-radius:30px;background:#36204c;border:1px solid #a879ce;color:#ffe1a0;font-size:12px}
-.small{font-size:12px;line-height:1.6;color:#dfcde9}
-.queue-item,.history-item{padding:10px;margin:7px 0;border-radius:10px;background:#2c1940;border:1px solid #68467b;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.queue-item b,.history-item b{color:var(--gold)}
-.answer-panel{display:grid;grid-template-columns:1fr 205px;gap:10px;align-items:center;margin-top:12px}
-.answer{min-height:100px;padding:12px;background:#160b27;border:1px solid #8753a4;border-radius:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-.controls{display:grid;gap:8px}
-button{padding:11px;border:2px solid #ffe09a;border-radius:10px;background:linear-gradient(110deg,#a96a27,#ffe08b);color:#271309;font-weight:bold}
-button.secondary{background:linear-gradient(110deg,#512477,#a94fe0);color:white;border-color:#e1a5ff}
-footer{text-align:center;padding:18px;color:var(--gold);font-weight:bold;letter-spacing:1px;border-top:1px solid #9e713e}
-@media (orientation:portrait) and (min-width:500px){
- html,body{width:100%;min-height:100%;margin:0}
- body{overflow-x:hidden}
- .app{width:100%;max-width:1080px;min-height:100svh;margin:0 auto;display:flex;flex-direction:column}
- header{flex:0 0 auto;padding:10px 16px}
- .layout{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:9px;padding:9px;align-content:start}
- .layout>.column:nth-child(2){grid-column:1/-1;grid-row:1;order:0}
- .layout>.column:nth-child(1){grid-column:1;grid-row:2;order:1}
- .layout>.column:nth-child(3){grid-column:2;grid-row:2;order:2;display:flex;flex-direction:column;gap:8px}
- .scene{height:49svh;min-height:390px;max-height:900px}
- .speech{font-size:clamp(12px,1.5vw,18px)}
- .wizard{font-size:clamp(115px,17vw,210px)}
- .ring{width:min(31vw,300px);height:min(31vw,300px)}
- .gift-panel{height:auto}
- .gift-list{max-height:24svh;grid-template-columns:1fr;overflow-y:auto}
- .gift{padding:6px;gap:7px}
- .gift-image,.gift-fallback{width:34px;height:34px;flex-basis:34px}
- .gift-name{font-size:12px}
- .gift-meta,.gift-note,.small{font-size:10px}
- .bottom-left{display:none}
- .right .info-panel{margin:0;padding:10px}
- .right .info-panel:nth-child(2),.right .info-panel:nth-child(4){display:none}
- .right .info-panel h2,.gift-panel h2{font-size:12px;margin-bottom:7px}
- .queue-item,.history-item{padding:7px;margin:5px 0;font-size:10px}
- .answer-panel{grid-template-columns:minmax(0,1fr) 145px;margin-top:8px;padding:10px}
- .answer{min-height:70px;font-size:11px;padding:9px}
- .controls{gap:5px}
- .controls button{font-size:10px;padding:8px 5px}
- footer{padding:7px;font-size:10px}
+html,body{
+ margin:0;width:100%;height:100%;
+ background:#10051f;color:#fff;
+ font-family:Arial,Helvetica,sans-serif
 }
-@media (orientation:portrait) and (max-width:499px){
- .app{min-height:100svh}
- header{padding:9px}
- .layout{display:flex;flex-direction:column;gap:8px;padding:8px}
- .layout>.column:nth-child(2){order:0}
- .layout>.column:nth-child(1){order:1}
- .layout>.column:nth-child(3){order:2;display:flex;flex-direction:column;gap:8px}
-.scene{
-  width:100%;
-  height:100%;
-  min-height:100svh;
-  max-height:none;
-  aspect-ratio:9 / 16;
-  margin:0 auto;
+body{overflow:hidden}
+button{font:inherit}
+#stage{
+ position:relative;width:100%;height:100svh;
+ min-height:560px;overflow:hidden;
+ background:
+ radial-gradient(ellipse at 50% 37%,rgba(142,62,255,.55),transparent 38%),
+ radial-gradient(ellipse at 50% 100%,rgba(255,160,31,.22),transparent 35%),
+ linear-gradient(180deg,#17052d 0%,#35105e 48%,#10051d 100%)
 }
- .speech{font-size:12px}
- .wizard{font-size:clamp(110px,32vw,170px)}
- .ring{width:210px;height:210px}
- .gift-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:25svh}
- .bottom-left{display:none}
- .right .info-panel:nth-child(2),.right .info-panel:nth-child(4){display:none}
- .answer-panel{grid-template-columns:1fr}
- .controls{grid-template-columns:1fr 1fr}
+#stage:before{
+ content:"";position:absolute;inset:0;
+ background:
+ repeating-radial-gradient(circle at 50% 38%,transparent 0 35px,rgba(255,209,91,.10) 36px 38px,transparent 39px 70px),
+ linear-gradient(90deg,rgba(0,0,0,.35),transparent 25%,transparent 75%,rgba(0,0,0,.35));
+ pointer-events:none
+}
+#stage:after{
+ content:"";position:absolute;inset:0;
+ pointer-events:none;opacity:.24;
+ background-image:radial-gradient(#ffe8a6 1px,transparent 1px);
+ background-size:34px 34px
+}
+.topbar{
+ position:absolute;z-index:5;top:12px;left:12px;
+ display:flex;gap:8px;align-items:center
+}
+.livepill,.viewpill{
+ border-radius:30px;padding:9px 13px;
+ font-weight:900;font-size:clamp(12px,3.3vw,17px);
+ box-shadow:0 3px 16px #0008
+}
+.livepill{background:#f22649}
+.viewpill{background:#17111dcc}
+.dot{
+ display:inline-block;width:9px;height:9px;
+ border-radius:50%;background:white;margin-right:5px
+}
+#fullscreenBtn{
+ position:absolute;z-index:8;right:12px;top:12px;
+ border:2px solid #fff;border-radius:12px;
+ background:#5a1bb9;color:white;
+ padding:9px 11px;font-weight:900;
+ box-shadow:0 0 16px #b66cff
+}
+.brand{
+ position:absolute;z-index:2;top:6.5%;left:3%;
+ width:94%;text-align:center;color:#ffdf76;
+ font-weight:1000;font-size:clamp(24px,6.7vw,43px);
+ line-height:1;text-shadow:0 3px 0 #8a3c00,0 0 18px #ff9b22;
+ letter-spacing:-1px
+}
+.brand small{
+ display:block;margin-top:7px;color:#fff;
+ font-size:clamp(12px,3.5vw,18px);
+ text-shadow:0 2px 6px #000
+}
+.wizard{
+ position:absolute;z-index:1;left:1%;top:20%;
+ width:75%;height:49%;display:flex;
+ align-items:center;justify-content:center;
+ pointer-events:none
+}
+.wizard .figure{
+ font-size:clamp(155px,46vw,330px);
+ filter:drop-shadow(0 0 20px #b76cff);line-height:1
+}
+.wizard .orb{
+ position:absolute;bottom:1%;left:39%;
+ width:35vw;max-width:210px;aspect-ratio:1;
+ border-radius:50%;
+ background:radial-gradient(circle at 40% 35%,#fff 0%,#c9a5ff 8%,#8e4dff 30%,#30105f 68%,#080318 75%);
+ box-shadow:0 0 22px #c18aff,inset 0 0 22px #fff8
+}
+.wizard .orb:after{
+ content:"";position:absolute;inset:14%;
+ border:2px solid #e4c7ff;border-radius:50%;
+ box-shadow:0 0 18px #fff
+}
+.sidepanels{
+ position:absolute;z-index:4;right:2.5%;top:16%;
+ width:29%;max-width:230px;
+ display:flex;flex-direction:column;gap:9px
+}
+.panel{
+ border:2px solid #e9b83e;border-radius:13px;
+ background:linear-gradient(160deg,rgba(37,7,67,.97),rgba(13,3,32,.97));
+ box-shadow:0 0 15px #a34aff66;
+ padding:9px 8px;min-width:0
+}
+.panel h2{
+ margin:0 0 8px;color:#ffd83f;
+ font-size:clamp(12px,3.4vw,18px);
+ line-height:1.15;text-align:center;text-transform:uppercase
+}
+.people,.gifts{
+ display:flex;flex-direction:column;gap:7px
+}
+.person,.gift{
+ display:flex;align-items:center;gap:7px;
+ min-width:0;font-size:clamp(10px,2.8vw,14px);
+ font-weight:700
+}
+.avatar{
+ flex:0 0 30px;width:30px;height:30px;
+ border-radius:50%;display:grid;place-items:center;
+ background:linear-gradient(135deg,#ffdb83,#8d55e8);
+ border:1px solid #ffe6a2;color:#31104e;font-size:17px
+}
+.person .name,.gift .giftname{
+ min-width:0;overflow-wrap:anywhere
+}
+.person small{
+ display:block;color:#9eff53;font-size:.85em;margin-top:2px
+}
+.gifticon{
+ width:32px;flex:0 0 32px;
+ text-align:center;font-size:25px
+}
+.giftname b{
+ display:block;color:#ffd83f;margin-top:2px
+}
+#guestCount{color:#fff}
+.fortune{
+ position:absolute;z-index:4;left:3%;right:3%;bottom:8.3%;
+ border:3px solid #d99a28;border-radius:18px;
+ background:linear-gradient(135deg,rgba(36,5,65,.97),rgba(14,2,35,.98));
+ box-shadow:0 0 22px #ffbf46aa;
+ padding:9px 12px 12px;text-align:center
+}
+.fortune h2{
+ margin:-2px 0 7px;color:#ffdf64;
+ font-size:clamp(17px,4.8vw,28px);
+ text-shadow:0 2px 5px #a04c00
+}
+#speech{
+ font-size:clamp(13px,3.8vw,20px);
+ font-weight:800;line-height:1.3;color:#fff
+}
+#speech .good{color:#ffed22}
+.bottom{
+ position:absolute;z-index:5;bottom:1.4%;
+ left:3%;right:3%;
+ display:flex;align-items:center;gap:8px
+}
+.comment{
+ flex:1;min-width:0;border:1px solid #aaa8;
+ border-radius:40px;background:#09070dcc;
+ padding:12px;color:#ddd;
+ font-size:clamp(12px,3.3vw,16px)
+}
+.action{
+ width:48px;height:48px;border-radius:50%;
+ border:2px solid #d7aaff;
+ background:linear-gradient(145deg,#8c24d9,#3a086c);
+ font-size:24px;display:grid;place-items:center
+}
+#connection{
+ position:absolute;z-index:9;left:12px;top:58px;
+ padding:5px 8px;border-radius:7px;
+ background:#09051dcc;color:#ffe27c;font-size:10px
+}
+#systemMessage{
+ position:absolute;z-index:9;left:10px;right:10px;
+ top:85px;text-align:center;font-size:11px;color:#fff9
+}
+.hidden{display:none!important}
+@media(max-height:700px){
+ .brand{top:6%}
+ .sidepanels{top:17%;gap:5px}
+ .panel{padding:6px}
+ .people,.gifts{gap:4px}
+ .avatar{width:25px;height:25px;flex-basis:25px}
+ .gifticon{font-size:20px}
+ .wizard{top:20%;height:47%}
+ .fortune{bottom:8%;padding:6px 9px}
+ .fortune h2{margin-bottom:4px}
+}
+@media(min-width:700px){
+ #stage{width:min(100vw,56.25vh);height:100svh;margin:auto;border-left:1px solid #6b3b94;border-right:1px solid #6b3b94}
+ .wizard{width:76%}
 }
 </style>
 </head>
 <body>
-<div class="app">
-<header>
- <div>
-  <div class="brand">🔮 XEM BÓI ONLINE 3D</div>
-  <div class="subtitle">Khám phá vận mệnh · Đón nhận may mắn</div>
-  <div class="status" id="connection">🟢 Đang kiểm tra máy chủ...</div>
+<main id="stage">
+
+ <div class="topbar">
+  <div class="livepill"><span class="dot"></span>LIVE</div>
+  <div class="viewpill">◉ <span id="viewerCount">0</span></div>
  </div>
- <div style="display:flex;gap:8px;align-items:center">
-  <button class="fullscreen-btn" id="fullscreenBtn">
-    ⛶ TOÀN MÀN HÌNH
-  </button>
-  <div class="live">● TIKTOK LIVE</div>
-</div>
-</header>
-<div class="layout">
-<div class="column">
- <section class="panel gift-panel">
-  <h2>🎁 QUÀ TẶNG</h2>
-  <div class="gift-list" id="giftList"><div class="small">🎁 Đang chờ quà thật từ TikTok LIVE...</div></div>
-  <p class="gift-note">Chỉ hiển thị quà khi máy chủ nhận được sự kiện thật từ TikTok LIVE.</p>
- </section>
- <section class="panel bottom-left">
-  <h2>🔔 THÔNG BÁO QUÀ TẶNG LIVE</h2>
-  <div id="notifications"><div class="small">Đang chờ khách gửi quà...</div></div>
- </section>
-</div>
-<div class="column">
- <section class="scene">
-  <div class="moon"></div><div class="lantern left"></div><div class="lantern right"></div>
-  <div class="ring"></div><div class="pavilion"></div>
-  <div class="speech" id="speech">✨ Xin chào! Ta đang chờ vị khách tiếp theo...</div>
-  <div class="wizard-area">
-   <div class="wizard" id="wizard">🧙🏻‍♂️</div>
-   <div class="wizard-label">THẦY BÓI AI</div>
+
+ <button id="fullscreenBtn">⛶ TOÀN MÀN HÌNH</button>
+ <div id="connection">Đang kết nối máy chủ...</div>
+ <div id="systemMessage"></div>
+
+ <div class="brand">
+  XEM BÓI ONLINE 3D
+  <small>☯ TÂM LINH • MAY MẮN ☯</small>
+ </div>
+
+ <div class="wizard">
+  <div class="figure">🧙🏻‍♂️</div>
+  <div class="orb"></div>
+ </div>
+
+ <aside class="sidepanels">
+  <section class="panel">
+   <h2>👥 KHÁCH ĐANG XEM <span id="guestCount">(0)</span></h2>
+   <div class="people" id="guestList">
+    <div class="person">
+     <span class="avatar">👤</span>
+     <span class="name">Đang chờ khách...<small>Đang xem</small></span>
+    </div>
+   </div>
+  </section>
+
+  <section class="panel">
+   <h2>🎁 QUÀ TẶNG</h2>
+   <div class="gifts" id="giftList">
+    <div class="gift">
+     <span class="gifticon">🌹</span>
+     <span class="giftname">Hoa hồng<b>x0</b></span>
+    </div>
+   </div>
+  </section>
+ </aside>
+
+ <section class="fortune">
+  <h2>✦ LỜI PHÁN CỦA THẦY ✦</h2>
+  <div id="speech">
+   <span class="good">Vận may của bạn hôm nay rất tốt!</span><br>
+   Công việc hanh thông, tình duyên thuận lợi,<br>
+   tài lộc dồi dào!<br>
+   Hãy luôn vui vẻ và tin tưởng vào bản thân!
   </div>
-  <div class="crystal">🔮</div>
-  <div class="request">
-   <div class="request-title">✨ KHÁCH MUỐN XEM GÌ?</div>
-   <div class="request-name" id="liveGuest">Đang chờ khách...</div>
-   <div class="request-question" id="liveQuestion">Hãy gửi bình luận và quà trong TikTok LIVE.</div>
-  </div>
  </section>
- <section class="panel answer-panel">
-  <div>
-   <h2>✨ LỜI PHÁN CỦA THẦY BÓI ✨</h2>
-   <div class="answer" id="answer">Chưa có câu hỏi nào. Thầy đang chờ khách gửi quà.</div>
-  </div>
-  <div class="controls">
-   <button id="speak">🔊 BẬT GIỌNG AI</button>
-   <button class="secondary" id="stop">⏹ DỪNG GIỌNG</button>
-  </div>
- </section>
-</div>
-<div class="column right">
- <section class="panel info-panel">
-  <h2>👥 DANH SÁCH KHÁCH CHỜ</h2>
-  <div id="queue"><div class="small">Chưa có khách đang chờ.</div></div>
-  <div class="tag" id="queueCount">0 khách đang chờ</div>
- </section>
- <section class="panel info-panel">
-  <h2>📡 TRẠNG THÁI TIKTOK LIVE</h2>
-  <div class="tag" id="tiktok">Đang kiểm tra...</div>
-  <p class="small">Tài khoản: @vitieubao2012</p>
-  <p class="small" id="aiStatus">AI: Đang kiểm tra...</p>
-  <p class="small" id="processStatus">Hệ thống đang khởi động.</p>
- </section>
- <section class="panel info-panel">
-  <h2>📜 LỊCH SỬ LỜI PHÁN</h2>
-  <div id="history"><div class="small">Chưa có lịch sử.</div></div>
- </section>
- <section class="panel info-panel">
-  <h2>⭐ HƯỚNG DẪN THAM GIA</h2>
-  <div class="small">1. Vào phòng TikTok LIVE.<br>2. Bình luận câu hỏi muốn xem.<br>3. Gửi quà để nhận lượt xem bói.<br>4. Hệ thống xếp khách vào hàng chờ.<br>5. Thầy bói AI trả lời và đọc giọng Việt.<br><br>❤️ Nội dung chỉ mang tính giải trí.</div>
- </section>
-</div>
-</div>
-<footer>✦ XEM BÓI ONLINE 3D · AI FORTUNE TELLER ✦</footer>
-</div>
+
+ <div class="bottom">
+  <div class="comment">● Nhập bình luận...</div>
+  <button class="action" title="Quà tặng">🎁</button>
+  <button class="action" title="Chia sẻ">➦</button>
+  <button class="action" title="Thích">❤️</button>
+ </div>
+
+</main>
+
 <script>
-"use strict";
-const $ = id => document.getElementById(id);
-let voiceEnabled=false,lastSpeech="",source=null;
-let queue=[],historyList=[],notices=[],giftItems=[];
-function safe(value){
- return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+}[c]));
+
+const guests=new Map();
+const giftTotals=new Map();
+
+function setText(id,value){
+ const el=$(id);
+ if(el)el.textContent=value;
 }
-function say(text){
- if(!voiceEnabled || !("speechSynthesis" in window))return;
- speechSynthesis.cancel();
- const msg=new SpeechSynthesisUtterance(text);
- msg.lang="vi-VN";msg.rate=.92;msg.pitch=.95;msg.volume=1;
- const voice=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("vi"));
- if(voice)msg.voice=voice;
- msg.onstart=()=>$("wizard").classList.add("talking");
- msg.onend=()=> $("wizard").classList.remove("talking");
- msg.onerror=()=> $("wizard").classList.remove("talking");
- lastSpeech=text;speechSynthesis.speak(msg);
+
+function showMessage(s){
+ setText("systemMessage",s||"");
 }
-function showSpeech(text){$("speech").textContent=text}
-function updateGuest(name,question){
- $("liveGuest").textContent=name||"Khách TikTok";
- $("liveQuestion").textContent=question||"Đang chờ câu hỏi...";
+
+function renderGuests(){
+ const box=$("guestList");
+ if(!box)return;
+
+ const rows=[...guests.entries()].slice(-5).reverse();
+
+ box.innerHTML=rows.length
+ ?rows.map(([name])=>`
+  <div class="person">
+   <span class="avatar">👤</span>
+   <span class="name">${esc(name)}<small>Đang xem</small></span>
+  </div>
+ `).join("")
+ :`
+  <div class="person">
+   <span class="avatar">👤</span>
+   <span class="name">Đang chờ khách...<small>Đang xem</small></span>
+  </div>
+ `;
+
+ setText("guestCount",`(${guests.size})`);
 }
-function addNotice(text){
- notices.unshift(text);notices=notices.slice(0,8);
- $("notifications").innerHTML=notices.map(x=>`<div class="alert">${safe(x)}</div>`).join("");
+
+function addGuest(name){
+ name=String(name||"Khách TikTok");
+ guests.set(name,Date.now());
+ renderGuests();
+ setText("viewerCount",Math.max(
+  guests.size,
+  Number($("viewerCount")?.textContent||0)
+ ));
 }
-function renderGifts(){
- const host=$("giftList");
- if(!giftItems.length){host.innerHTML='<div class="small">🎁 Đang chờ quà thật từ TikTok LIVE...</div>';return}
- host.innerHTML=giftItems.slice(0,15).map(g=>{
-  const image=typeof g.giftImage==="string"&&/^https:\/\//i.test(g.giftImage)
-   ?`<img class="gift-image" src="${safe(g.giftImage)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\\'gift-fallback\\'>🎁</div>'">`
-   :'<div class="gift-fallback">🎁</div>';
-  return `<div class="gift">${image}<div class="gift-details"><div class="gift-name">${safe(g.gift||"Quà TikTok")}</div><div class="gift-meta">${safe(g.name||"Khách LIVE")} · x${safe(g.count||1)}</div></div></div>`;
- }).join("");
+
+function addGift(name,gift,count=1){
+ gift=String(gift||"Quà tặng");
+ count=Number(count)||1;
+
+ giftTotals.set(gift,(giftTotals.get(gift)||0)+count);
+
+ const icons={
+  "Hoa hồng":"🌹",
+  "Rose":"🌹",
+  "Thả tim":"❤️",
+  "TikTok":"🎵",
+  "Vương miện":"👑",
+  "Finger Heart":"🫰",
+  "GG":"🎁"
+ };
+
+ $("giftList").innerHTML=[...giftTotals.entries()]
+ .slice(-4).reverse()
+ .map(([g,n])=>`
+  <div class="gift">
+   <span class="gifticon">${icons[g]||"🎁"}</span>
+   <span class="giftname">${esc(g)}<b>x${n}</b></span>
+  </div>
+ `).join("");
 }
-function renderQueue(){
- $("queue").innerHTML=queue.length?queue.map((x,i)=>`<div class="queue-item"><b>${i+1}. ${safe(x.name)}</b><br>🎁 ${safe(x.gift||"Đã gửi quà")}<br><span class="small">❓ ${safe(x.question||"Chưa có câu hỏi")}</span></div>`).join(""):'<div class="small">Chưa có khách đang chờ.</div>';
- $("queueCount").textContent=queue.length+" khách đang chờ";
+
+function updateSpeech(text){
+ if(text)setText("speech",text);
 }
-function renderHistory(){
- $("history").innerHTML=historyList.length?historyList.slice(0,8).map(x=>`<div class="history-item"><b>🔮 ${safe(x.name)}</b><br><span class="small">${safe(x.question)}</span><br>${safe(x.answer)}</div>`).join(""):'<div class="small">Chưa có lịch sử.</div>';
-}
+
 function handleEvent(e){
- const name=e.name||"Khách TikTok";
- switch(e.type){
-  case "connected":$("processStatus").textContent="Đã kết nối luồng sự kiện.";break;
-  case "tiktok_status":$("tiktok").textContent=e.status||"Đang cập nhật";break;
-  case "member_join":
-   showSpeech("Xin chào "+name+"! Chào mừng bạn đến với Xem Bói Online 3D.");
-   addNotice("👋 "+name+" vừa tham gia LIVE.");
-   say("Xin chào "+name+"! Chào mừng bạn đến với phòng LIVE.");break;
-  case "chat_received":
-   updateGuest(name,e.comment||"");addNotice("💬 "+name+": "+(e.comment||""));break;
-  case "gift_received":
-   updateGuest(name,e.question||"");
-   giftItems.unshift({name,gift:e.gift||"Quà TikTok",giftImage:e.giftImage||"",count:e.count||1,time:e.time||Date.now()});
-   giftItems=giftItems.slice(0,30);renderGifts();
-   showSpeech("Cảm ơn "+name+" đã gửi "+(e.gift||"quà")+"!");
-   addNotice("🎁 "+name+" gửi "+(e.gift||"quà")+" x"+(e.count||1));
-   say("Cảm ơn "+name+" đã gửi quà. Thầy đang chuẩn bị lời phán.");break;
-  case "queue":
-   if(Array.isArray(e.queue)){queue=e.queue;renderQueue()}break;
-  case "guest_start":
-   updateGuest(name,e.question||"");showSpeech("🔮 Thầy đang xem vận mệnh cho "+name+"...");
-   $("answer").textContent="Thầy đang chuẩn bị lời phán...";break;
-  case "answer":
-   updateGuest(name,e.question||"");$("answer").textContent=e.answer||"Chưa nhận được lời phán.";
-   showSpeech(name+" ơi! Thầy đã có lời phán dành cho con.");
-   historyList.unshift(e);historyList=historyList.slice(0,30);renderHistory();
-   say(name+" ơi! "+(e.answer||""));addNotice("✨ Thầy đã trả lời xong cho "+name);break;
-  case "notice":
-   $("processStatus").textContent=e.message||"Có thông báo mới.";addNotice("📢 "+(e.message||"Thông báo mới"));break;
-  case "error":
-   $("processStatus").textContent=e.message||"Có lỗi xảy ra.";showSpeech("Thầy đang gặp sự cố. Xin con chờ một chút.");break;
-  case "all_done":$("processStatus").textContent="Đã xử lý hết hàng chờ. Đang đợi khách mới.";break;
+ if(!e)return;
+
+ const type=e.type||e.event||e.name||"";
+ const d=e.data||e;
+
+ if(/member|join|viewer/i.test(type)){
+  addGuest(d.nickname||d.uniqueId||d.name||d.username);
+ }
+ else if(/gift/i.test(type)){
+  addGuest(d.nickname||d.uniqueId||d.name);
+  addGift(d.giftName||d.gift||d.name,d.repeatCount||d.count||1);
+  if(d.message)updateSpeech(d.message);
+ }
+ else if(/answer|fortune|speech/i.test(type)){
+  updateSpeech(d.answer||d.text||d.message||d.response);
+ }
+ else if(/notice/i.test(type)){
+  showMessage(d.message||d.text||"");
+ }
+
+ if(d.viewerCount||d.viewers){
+  setText("viewerCount",d.viewerCount||d.viewers);
  }
 }
-async function checkStatus(){
+
+async function refreshStatus(){
  try{
-  const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw new Error("Server error");
-  const d=await r.json();
-  $("connection").textContent="🟢 Máy chủ: Đang hoạt động";
-  $("tiktok").textContent=d.tiktokStatus||"Chưa rõ trạng thái";
-  $("aiStatus").textContent="AI: "+(d.aiStatus||"Chưa rõ");
-  $("processStatus").textContent="Hàng chờ: "+(d.waiting??0)+" · Đang xử lý: "+(d.processing?"Có":"Không");
- }catch(err){$("connection").textContent="🔴 Không kết nối được máy chủ";$("tiktok").textContent="Chưa kết nối máy chủ"}
-}
-async function loadState(){
- try{
-  const r=await fetch("/api/state",{cache:"no-store"});if(!r.ok)return;
-  const d=await r.json();
-  queue=Array.isArray(d.queue)?d.queue:[];
-  historyList=Array.isArray(d.history)?d.history:[];
-  giftItems=Array.isArray(d.giftHistory)?d.giftHistory:giftItems;
-  renderGifts();renderQueue();renderHistory();
-  if(d.currentGuest)updateGuest(d.currentGuest.name,d.currentGuest.question);
- }catch(err){console.warn("Không tải được trạng thái:",err)}
-}
-function connectEvents(){
- if(source)source.close();
- source=new EventSource("/api/events");
- source.onopen=()=>$("processStatus").textContent="Đã kết nối sự kiện LIVE.";
- source.onmessage=msg=>{try{handleEvent(JSON.parse(msg.data))}catch(err){console.error("Lỗi sự kiện:",err)}};
- source.onerror=()=>$("processStatus").textContent="Đang thử kết nối lại...";
-}
-$("speak").addEventListener("click",()=>{
- voiceEnabled=true;
- if(lastSpeech)say(lastSpeech);else say("Xin chào! Thầy bói AI đã sẵn sàng.");
- $("processStatus").textContent="Đã bật giọng đọc.";
-});
-$("stop").addEventListener("click",()=>{
- if("speechSynthesis" in window)speechSynthesis.cancel();
- $("wizard").classList.remove("talking");
-});
-loadState();checkStatus();connectEvents();
-setInterval(checkStatus,15000);setInterval(loadState,20000);
-const fullscreenBtn = document.getElementById("fullscreenBtn");
+  const r=await fetch("/api/status",{cache:"no-store"});
+  if(!r.ok)throw new Error("HTTP "+r.status);
 
-async function toggleFullscreen() {
-  try {
-    if (!document.fullscreenElement) {
-      await document.documentElement.requestFullscreen();
-    } else {
-      await document.exitFullscreen();
-    }
-  } catch (error) {
-    alert("Trình duyệt chưa hỗ trợ toàn màn hình. Hãy thử Chrome.");
-  }
-}
+  const s=await r.json();
 
-fullscreenBtn.addEventListener("click", toggleFullscreen);
-
-document.addEventListener("fullscreenchange", () => {
-  fullscreenBtn.textContent = document.fullscreenElement
-    ? "⛶ THOÁT TOÀN MÀN HÌNH"
-    : "⛶ TOÀN MÀN HÌNH";
-
-"use strict";
-
-const $ = id => document.getElementById(id);
-
-let voiceEnabled = false;
-let source = null;
-let speechQueue = [];
-let isSpeaking = false;
-let queue = [];
-let historyList = [];
-let notices = [];
-let giftItems = [];
-let lastQueuedSpeech = "";
-let recentGreetings = new Map();
-
-function safe(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
-  }[c]));
-}
-
-function showSpeech(text) {
-  $("speech").textContent = text;
-}
-
-function updateGuest(name, question) {
-  $("liveGuest").textContent = name || "Khách TikTok";
-  $("liveQuestion").textContent = question || "Đang chờ câu hỏi...";
-}
-
-function addNotice(text) {
-  notices.unshift(text);
-  notices = notices.slice(0, 8);
-  $("notifications").innerHTML =
-    notices.map(x => `<div class="alert">${safe(x)}</div>`).join("");
-}
-
-// Hàng chờ giọng đọc: không cắt ngang câu đang đọc
-function say(text) {
-  if (!voiceEnabled || !("speechSynthesis" in window)) return;
-
-  text = String(text || "").trim();
-  if (!text || text === lastQueuedSpeech) return;
-
-  lastQueuedSpeech = text;
-  speechQueue.push(text);
-  if (speechQueue.length > 20) speechQueue.shift();
-
-  playNextSpeech();
-}
-
-function playNextSpeech() {
-  if (!voiceEnabled || isSpeaking || !speechQueue.length) return;
-  if (!("speechSynthesis" in window)) return;
-
-  const text = speechQueue.shift();
-  const msg = new SpeechSynthesisUtterance(text);
-
-  msg.lang = "vi-VN";
-  msg.rate = 0.92;
-  msg.pitch = 0.95;
-  msg.volume = 1;
-
-  const voices = speechSynthesis.getVoices();
-  const voice = voices.find(v =>
-    v.lang && v.lang.toLowerCase().startsWith("vi")
+  setText(
+   "connection",
+   s.ok?"● MÁY CHỦ ONLINE":"● MÁY CHỦ OFFLINE"
   );
-  if (voice) msg.voice = voice;
 
-  isSpeaking = true;
-
-  msg.onstart = () => {
-    $("wizard").classList.add("talking");
-  };
-
-  msg.onend = () => {
-    finishSpeech();
-  };
-
-  msg.onerror = () => {
-    finishSpeech();
-  };
-
-  speechSynthesis.speak(msg);
-}
-
-function finishSpeech() {
-  isSpeaking = false;
-  $("wizard").classList.remove("talking");
-  setTimeout(playNextSpeech, 350);
-}
-
-function renderGifts() {
-  const host = $("giftList");
-
-  if (!giftItems.length) {
-    host.innerHTML =
-      '<div class="small">🎁 Đang chờ quà thật từ TikTok LIVE...</div>';
-    return;
+  if(s.tiktokUsername){
+   setText(
+    "systemMessage",
+    "TikTok: "+s.tiktokUsername+" • "+(s.tiktokStatus||"")
+   );
   }
 
-  host.innerHTML = giftItems.slice(0, 15).map(g => {
-    const image = typeof g.giftImage === "string" &&
-      /^https:\/\//i.test(g.giftImage)
-      ? `<img class="gift-image" src="${safe(g.giftImage)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\\'gift-fallback\\'>🎁</div>'">`
-      : '<div class="gift-fallback">🎁</div>';
-
-    return `<div class="gift">
-      ${image}
-      <div class="gift-details">
-        <div class="gift-name">${safe(g.gift || "Quà TikTok")}</div>
-        <div class="gift-meta">${safe(g.name || "Khách LIVE")} · x${safe(g.count || 1)}</div>
-      </div>
-    </div>`;
-  }).join("");
-}
-
-function renderQueue() {
-  $("queue").innerHTML = queue.length
-    ? queue.map((x, i) => `
-      <div class="queue-item">
-        <b>${i + 1}. ${safe(x.name)}</b><br>
-        🎁 ${safe(x.gift || "Đã gửi bình luận")}<br>
-        <span class="small">❓ ${safe(x.question || "Chưa có câu hỏi")}</span>
-      </div>`).join("")
-    : '<div class="small">Chưa có khách đang chờ.</div>';
-
-  $("queueCount").textContent = queue.length + " khách đang chờ";
-}
-
-function renderHistory() {
-  $("history").innerHTML = historyList.length
-    ? historyList.slice(0, 8).map(x => `
-      <div class="history-item">
-        <b>🔮 ${safe(x.name)}</b><br>
-        <span class="small">${safe(x.question)}</span><br>
-        ${safe(x.answer)}
-      </div>`).join("")
-    : '<div class="small">Chưa có lịch sử.</div>';
-}
-
-function handleEvent(e) {
-  const name = e.name || "Khách TikTok";
-
-  switch (e.type) {
-    case "connected":
-      $("processStatus").textContent = "Đã kết nối luồng sự kiện.";
-      break;
-
-    case "tiktok_status":
-      $("tiktok").textContent = e.status || "Đang cập nhật";
-      break;
-
-    case "member_join": {
-      const now = Date.now();
-      const previous = recentGreetings.get(name) || 0;
-
-      if (now - previous > 60000) {
-        recentGreetings.set(name, now);
-
-        const greeting =
-          "Xin chào " + name +
-          "! Chào mừng con đến với phòng Xem Bói Online 3D. " +
-          "Hãy để lại bình luận để thầy xem vận mệnh nhé!";
-
-        showSpeech(greeting);
-        say(greeting);
-        addNotice("👋 " + name + " vừa tham gia LIVE.");
-      }
-      break;
-    }
-
-    case "chat_received":
-      updateGuest(name, e.comment || "");
-      addNotice("💬 " + name + ": " + (e.comment || ""));
-      // Máy chủ sẽ xử lý bình luận và gửi sự kiện answer về.
-      break;
-
-    case "gift_received": {
-      updateGuest(name, e.question || "");
-
-      giftItems.unshift({
-        name,
-        gift: e.gift || "Quà TikTok",
-        giftImage: e.giftImage || "",
-        count: e.count || 1,
-        time: e.time || Date.now()
-      });
-
-      giftItems = giftItems.slice(0, 30);
-      renderGifts();
-
-      const thanks =
-        "Cảm ơn " + name + " đã gửi " +
-        (e.gift || "quà") +
-        ". Thầy đang chuẩn bị lời phán dành riêng cho con.";
-
-      showSpeech(thanks);
-      say(thanks);
-      addNotice("🎁 " + name + " gửi " +
-        (e.gift || "quà") + " x" + (e.count || 1));
-      break;
-    }
-
-    case "queue":
-      if (Array.isArray(e.queue)) {
-        queue = e.queue;
-        renderQueue();
-      }
-      break;
-
-    case "guest_start":
-      updateGuest(name, e.question || "");
-      showSpeech("🔮 Thầy đang xem vận mệnh cho " + name + "...");
-      $("answer").textContent = "Thầy đang chuẩn bị lời phán...";
-      break;
-
-    case "answer": {
-      updateGuest(name, e.question || "");
-      $("answer").textContent = e.answer || "Chưa nhận được lời phán.";
-
-      showSpeech(name + " ơi! Thầy đã có lời phán dành cho con.");
-
-      historyList.unshift(e);
-      historyList = historyList.slice(0, 30);
-      renderHistory();
-
-      say(name + " ơi! " + (e.answer || ""));
-      addNotice("✨ Thầy đã trả lời xong cho " + name);
-      break;
-    }
-
-    case "notice":
-      $("processStatus").textContent =
-        e.message || "Có thông báo mới.";
-      addNotice("📢 " + (e.message || "Thông báo mới"));
-      break;
-
-    case "error":
-      $("processStatus").textContent =
-        e.message || "Có lỗi xảy ra.";
-      showSpeech("Thầy đang gặp sự cố. Xin con chờ một chút.");
-      break;
-
-    case "all_done":
-      $("processStatus").textContent =
-        "Đã xử lý hết hàng chờ. Đang đợi khách mới.";
-      break;
+  if(typeof s.viewers==="number"){
+   setText("viewerCount",s.viewers);
   }
+
+ }catch(e){
+  setText("connection","Đang kiểm tra máy chủ...");
+ }
 }
 
-async function checkStatus() {
-  try {
-    const r = await fetch("/api/status", { cache: "no-store" });
-    if (!r.ok) throw new Error("Server error");
+async function refreshState(){
+ try{
+  const r=await fetch("/api/state",{cache:"no-store"});
+  if(!r.ok)return;
 
-    const d = await r.json();
+  const s=await r.json();
 
-    $("connection").textContent = "🟢 Máy chủ: Đang hoạt động";
-    $("tiktok").textContent = d.tiktokStatus || "Chưa rõ trạng thái";
-    $("aiStatus").textContent = "AI: " + (d.aiStatus || "Chưa rõ");
-    $("processStatus").textContent =
-      "Hàng chờ: " + (d.waiting ?? 0) +
-      " · Đang xử lý: " + (d.processing ? "Có" : "Không");
-
-
-<script>
-"use strict";
-
-const $ = id => document.getElementById(id);
-
-let voiceEnabled = false;
-let speechQueue = [];
-let isSpeaking = false;
-let lastQueuedSpeech = "";
-let queue = [];
-let giftItems = [];
-let historyList = [];
-let recentGreetings = {};
-
-function addNotice(message) {
-  const box = $("notices");
-  if (!box) return;
-
-  const item = document.createElement("div");
-  item.textContent = message;
-  box.prepend(item);
-
-  while (box.children.length > 30) {
-    box.lastChild.remove();
+  if(Array.isArray(s.guests)){
+   guests.clear();
+   s.guests.forEach(x=>addGuest(
+    typeof x==="string"?x:(x.name||x.nickname)
+   ));
   }
+
+  if(Array.isArray(s.gifts)){
+   s.gifts.forEach(g=>addGift(
+    g.name||g.gift,g.count||1
+   ));
+  }
+
+  if(s.answer||s.speech){
+   updateSpeech(s.answer||s.speech);
+  }
+
+  if(typeof s.viewerCount==="number"){
+   setText("viewerCount",s.viewerCount);
+  }
+
+ }catch(e){}
 }
 
-function showSpeech(message) {
-  if ($("speech")) $("speech").textContent = message;
-}
+function connectEvents(){
+ try{
+  const es=new EventSource("/api/events");
 
-function say(message) {
-  if (!voiceEnabled || !message) return;
-
-  message = String(message).trim();
-  if (!message || message === lastQueuedSpeech) return;
-
-  lastQueuedSpeech = message;
-  speechQueue.push(message);
-  playNextSpeech();
-}
-
-function playNextSpeech() {
-  if (!voiceEnabled || isSpeaking || speechQueue.length === 0) return;
-
-  const message = speechQueue.shift();
-  isSpeaking = true;
-
-  const utterance = new SpeechSynthesisUtterance(message);
-  utterance.lang = "vi-VN";
-  utterance.rate = 0.95;
-  utterance.pitch = 1;
-
-  utterance.onend = () => {
-    isSpeaking = false;
-    playNextSpeech();
+  es.onopen=()=>{
+   setText("connection","● ĐÃ KẾT NỐI MÁY CHỦ");
   };
 
-  utterance.onerror = () => {
-    isSpeaking = false;
-    playNextSpeech();
+  es.onmessage=ev=>{
+   try{
+    handleEvent(JSON.parse(ev.data));
+   }catch(e){}
   };
 
-  speechSynthesis.speak(utterance);
-}
-
-function renderQueue() {
-  const box = $("queue");
-  if (!box) return;
-
-  box.innerHTML = "";
-
-  queue.forEach((item, index) => {
-    const div = document.createElement("div");
-    div.textContent =
-      (index + 1) + ". " + (item.name || "Khách") +
-      (item.question ? " - " + item.question : "");
-    box.appendChild(div);
+  [
+   "member_join",
+   "chat_received",
+   "gift_received",
+   "queue",
+   "answer",
+   "notice",
+   "status",
+   "error"
+  ].forEach(t=>{
+   es.addEventListener(t,ev=>{
+    try{
+     handleEvent({
+      type:t,
+      data:JSON.parse(ev.data)
+     });
+    }catch(e){
+     handleEvent({
+      type:t,
+      data:{message:ev.data}
+     });
+    }
+   });
   });
 
-  if ($("queueCount")) {
-    $("queueCount").textContent = queue.length;
-  }
-}
-
-function renderGifts() {
-  const box = $("giftList") || $("gifts");
-  if (!box) return;
-
-  box.innerHTML = "";
-
-  giftItems.forEach(item => {
-    const div = document.createElement("div");
-    div.textContent =
-      "🎁 " + (item.name || "Khách") +
-      " - " + (item.gift || "Quà") +
-      " x" + (item.count || 1);
-    box.appendChild(div);
-  });
-}
-
-function renderHistory() {
-  const box = $("history");
-  if (!box) return;
-
-  box.innerHTML = "";
-
-  historyList.forEach(item => {
-    const div = document.createElement("div");
-    div.textContent =
-      (item.name || "Khách") + ": " +
-      (item.answer || "Chưa có lời phán");
-    box.appendChild(div);
-  });
-}
-
-function updateGuest(name, question) {
-  const guest = $("guestName");
-  const questionBox = $("guestQuestion");
-
-  if (guest) guest.textContent = name || "Khách";
-  if (questionBox) questionBox.textContent = question || "";
-}
-
-function handleEvent(e) {
-  if (!e || typeof e !== "object") return;
-
-  const name = e.name || e.username || "con";
-
-  switch (e.type || e.event) {
-    case "member_join": {
-      const now = Date.now();
-
-      if (!recentGreetings[name] || now - recentGreetings[name] > 60000) {
-        recentGreetings[name] = now;
-
-        const greeting =
-          "Thầy chào " + name +
-          " đã ghé vào xem bói. Con muốn hỏi điều gì nào?";
-
-        showSpeech(greeting);
-        say(greeting);
-        addNotice("👋 " + name + " vừa vào phòng");
-      }
-      break;
-    }
-
-    case "chat_received":
-      addNotice("💬 " + name + ": " + (e.comment || e.text || ""));
-      break;
-
-    case "gift_received": {
-      giftItems.unshift(e);
-      giftItems = giftItems.slice(0, 30);
-      renderGifts();
-
-      const thanks =
-        "Cảm ơn " + name + " đã gửi " +
-        (e.gift || "quà") +
-        ". Thầy đang chuẩn bị lời phán dành riêng cho con.";
-
-      showSpeech(thanks);
-      say(thanks);
-
-      addNotice(
-        "🎁 " + name + " gửi " +
-        (e.gift || "quà") + " x" + (e.count || 1)
-      );
-      break;
-    }
-
-    case "queue":
-      if (Array.isArray(e.queue)) {
-        queue = e.queue;
-        renderQueue();
-      }
-      break;
-
-    case "guest_start":
-      updateGuest(name, e.question || "");
-      showSpeech("🔮 Thầy đang xem vận mệnh cho " + name + "...");
-      if ($("answer")) {
-        $("answer").textContent = "Thầy đang chuẩn bị lời phán...";
-      }
-      break;
-
-    case "answer": {
-      updateGuest(name, e.question || "");
-
-      if ($("answer")) {
-        $("answer").textContent = e.answer || "Chưa nhận được lời phán.";
-      }
-
-      showSpeech(name + " ơi! Thầy đã có lời phán dành cho con.");
-
-      historyList.unshift(e);
-      historyList = historyList.slice(0, 30);
-      renderHistory();
-
-      say(name + " ơi! " + (e.answer || ""));
-      addNotice("✨ Thầy đã trả lời xong cho " + name);
-      break;
-    }
-
-    case "notice":
-      if ($("processStatus")) {
-        $("processStatus").textContent =
-          e.message || "Có thông báo mới.";
-      }
-      addNotice("📢 " + (e.message || "Thông báo mới"));
-      break;
-
-    case "error":
-      addNotice("⚠️ " + (e.message || "Đã xảy ra lỗi"));
-      break;
-  }
-}
-
-function connectEvents() {
-  if (typeof EventSource === "undefined") return;
-
-  const source = new EventSource("/api/events");
-
-  source.onmessage = event => {
-    try {
-      handleEvent(JSON.parse(event.data));
-    } catch (error) {
-      console.error("Lỗi nhận sự kiện:", error);
-    }
+  es.onerror=()=>{
+   setText("connection","Đang kết nối lại máy chủ...");
   };
 
-  source.onerror = () => {
-    if ($("tiktok")) $("tiktok").textContent = "Đang kết nối lại...";
-  };
-
-  source.onopen = () => {
-    if ($("tiktok")) $("tiktok").textContent = "Đã kết nối";
-  };
+ }catch(e){
+  setText("connection","Không thể kết nối sự kiện LIVE");
+ }
 }
 
-async function checkStatus() {
-  try {
-    const response = await fetch("/api/status");
-    const data = await response.json();
-
-    if ($("tiktok")) {
-      $("tiktok").textContent =
-        data.connected ? "TikTok LIVE: Đã kết nối" :
-        "TikTok LIVE: Chưa kết nối";
-    }
-
-    if ($("aiStatus")) {
-      $("aiStatus").textContent =
-        data.aiReady ? "AI: Sẵn sàng" : "AI: Chưa sẵn sàng";
-    }
-  } catch (error) {
-    if ($("processStatus")) {
-      $("processStatus").textContent = "Đang kiểm tra máy chủ...";
-    }
+$("fullscreenBtn").addEventListener("click",async()=>{
+ try{
+  if(!document.fullscreenElement){
+   await $("stage").requestFullscreen();
+  }else{
+   await document.exitFullscreen();
   }
-}
+ }catch(e){
+  showMessage("Thiết bị/trình duyệt chưa hỗ trợ toàn màn hình.");
+ }
+});
 
-async function loadState() {
-  try {
-    const response = await fetch("/api/state");
-    const data = await response.json();
-
-    if (Array.isArray(data.queue)) {
-      queue = data.queue;
-      renderQueue();
-    }
-
-    if (Array.isArray(data.history)) {
-      historyList = data.history;
-      renderHistory();
-    }
-  } catch (error) {
-    console.log("Chưa tải được dữ liệu.");
-  }
-}
-
-const speakButton = $("speak");
-if (speakButton) {
-  speakButton.addEventListener("click", () => {
-    voiceEnabled = true;
-
-    if (speechSynthesis) {
-      speechSynthesis.cancel();
-    }
-
-    speechQueue = [];
-    isSpeaking = false;
-    lastQueuedSpeech = "";
-
-    say("Thầy bói đã sẵn sàng. Xin chào mọi người!");
-    addNotice("🔊 Đã bật giọng nói AI");
-  });
-}
-
-const stopButton = $("stop");
-if (stopButton) {
-  stopButton.addEventListener("click", () => {
-    speechQueue = [];
-    isSpeaking = false;
-    lastQueuedSpeech = "";
-
-    if (speechSynthesis) speechSynthesis.cancel();
-  });
-}
-
-const fullscreenButton = $("fullscreenBtn");
-if (fullscreenButton) {
-  fullscreenButton.addEventListener("click", async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch (error) {
-      addNotice("⚠️ Không thể bật toàn màn hình.");
-    }
-  });
-}
-
-loadState();
-checkStatus();
+refreshStatus();
+refreshState();
 connectEvents();
 
-setInterval(checkStatus, 10000);
+setInterval(refreshStatus,10000);
+setInterval(refreshState,12000);
 </script>
-
 </body>
 </html>
