@@ -31,18 +31,22 @@ app.use(express.static(path.join(__dirname, "public")));
 let liveConnection = null;
 let tiktokStatus = "Chưa kết nối";
 let roomId = null;
+let processing = false;
+let currentGuest = null;
+let reconnectTimer = null;
 
 const clients = new Set();
 const queue = [];
 const answerHistory = [];
 const recentQuestions = new Map();
 const lastComments = new Map();
-
-let processing = false;
-let currentGuest = null;
+const recentJoins = new Map();
 
 function sendEvent(type, data = {}) {
-  const payload = `data: ${JSON.stringify({ type, ...data })}\n\n`;
+  const payload = `data: ${JSON.stringify({
+    type,
+    ...data
+  })}\n\n`;
 
   for (const client of clients) {
     try {
@@ -53,27 +57,50 @@ function sendEvent(type, data = {}) {
   }
 }
 
-function normalize(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+function addHistory(item) {
+  answerHistory.unshift(item);
+  if (answerHistory.length > 100) answerHistory.pop();
 }
 
-function addHistory(item) {
-  answerHistory.push(item);
-  if (answerHistory.length > 100) answerHistory.shift();
+function getUser(data) {
+  const user = data?.user || {};
+
+  return {
+    userId: String(
+      user.uniqueId ||
+      user.displayId ||
+      data.uniqueId ||
+      data.displayId ||
+      ""
+    ).toLowerCase(),
+    name:
+      user.nickname ||
+      user.displayId ||
+      user.uniqueId ||
+      data.nickname ||
+      data.uniqueId ||
+      "Khách"
+  };
 }
 
 function getGiftInfo(data) {
-  const gift = data.gift || data.giftDetails || {};
+  const gift = data.extendedGiftInfo || data.gift || {};
 
   return {
-    name: gift.name || gift.giftName || data.giftName || "Quà TikTok",
-    type: Number(gift.type ?? gift.giftType ?? data.giftType ?? 0),
+    name:
+      gift.name ||
+      gift.giftName ||
+      data.giftName ||
+      "Quà TikTok",
+    type: Number(
+      gift.type ??
+      gift.giftType ??
+      data.giftType ??
+      0
+    ),
     diamonds: Number(
       gift.diamondCount ??
+      gift.diamond_count ??
       gift.coins ??
       data.diamondCount ??
       data.coins ??
@@ -83,28 +110,38 @@ function getGiftInfo(data) {
   };
 }
 
-function addGuest(guest) {
-  const duplicate = queue.some(
-    item => item.userId === guest.userId
-  );
+function sendQueue() {
+  sendEvent("queue", {
+    queue: queue.map(item => ({
+      name: item.name,
+      question: item.question,
+      gift: item.gift,
+      state: "waiting"
+    })),
+    currentGuest: currentGuest
+      ? {
+          name: currentGuest.name,
+          question: currentGuest.question,
+          gift: currentGuest.gift
+        }
+      : null
+  });
+}
 
-  if (duplicate || currentGuest?.userId === guest.userId) {
+function addGuest(guest) {
+  const duplicate =
+    queue.some(item => item.userId === guest.userId) ||
+    currentGuest?.userId === guest.userId;
+
+  if (duplicate) {
     sendEvent("notice", {
-      message: `${guest.name} đã có lượt trong hàng chờ.`
+      message: `${guest.name} đã có lượt xem bói.`
     });
     return;
   }
 
   queue.push(guest);
-
-  sendEvent("queue", {
-    queue: queue.map(item => ({
-      name: item.name,
-      question: item.question,
-      gift: item.gift
-    }))
-  });
-
+  sendQueue();
   processQueue();
 }
 
@@ -114,7 +151,7 @@ async function createAnswer(guest) {
   }
 
   const previousAnswers = answerHistory
-    .slice(-12)
+    .slice(0, 12)
     .map(item => item.answer)
     .join("\n---\n");
 
@@ -124,17 +161,17 @@ async function createAnswer(guest) {
 Bạn là THẦY BÓI AI của chương trình TIỆM BÓI HUYỀN BÍ 3D.
 
 Phong cách:
-- Giọng văn nam tính, vui vẻ, thân thiện, huyền bí.
+- Giọng nam tính, vui vẻ, thân thiện và huyền bí.
 - Gọi đúng tên TikTok của khách.
 - Chào khách trước khi phán.
 - Trả lời đúng câu hỏi, khoảng 60-100 từ.
-- Mỗi khách có lời phán khác nhau.
+- Mỗi khách có cách diễn đạt riêng, tránh lặp lại.
 - Không khẳng định chắc chắn tương lai.
-- Không đưa ra lời khuyên nguy hiểm về sức khỏe,
+- Không đưa lời khuyên nguy hiểm về sức khỏe,
   tiền bạc hoặc pháp luật.
 - Đây là nội dung giải trí.
 
-Những câu trả lời gần đây, tránh lặp lại:
+Các câu trả lời gần đây, tránh lặp:
 ${previousAnswers || "Chưa có câu trả lời."}
     `,
     input: `
@@ -171,6 +208,8 @@ async function processQueue() {
       gift: guest.gift
     });
 
+    sendQueue();
+
     try {
       const answer = await createAnswer(guest);
 
@@ -183,29 +222,28 @@ async function processQueue() {
       };
 
       addHistory(result);
-
       sendEvent("answer", result);
+
       console.log("Đã trả lời:", guest.name);
     } catch (error) {
       console.error("AI ERROR:", error.message);
 
       sendEvent("error", {
-        message: "AI chưa trả lời được. Kiểm tra API key và cấu hình."
+        message: `Không thể trả lời ${guest.name}. Kiểm tra API key và cấu hình AI.`
       });
     }
 
     currentGuest = null;
+    sendQueue();
   }
 
   processing = false;
-
-  sendEvent("queue", { queue: [] });
   sendEvent("all_done");
 }
 
 function startTikTok() {
   if (!AUTO_CONNECT) {
-    tiktokStatus = "Đang tắt tự động kết nối";
+    tiktokStatus = "Đã tắt tự động kết nối";
     return;
   }
 
@@ -220,10 +258,34 @@ function startTikTok() {
 
   liveConnection = connection;
 
+  // KHÁCH VÀO LIVE
+  connection.on(WebcastEvent.MEMBER, data => {
+    const { userId, name } = getUser(data);
+    if (!userId) return;
+
+    // Chống chào lặp cùng một người trong 60 giây.
+    const now = Date.now();
+    const lastJoin = recentJoins.get(userId) || 0;
+
+    if (now - lastJoin < 60000) return;
+
+    recentJoins.set(userId, now);
+
+    sendEvent("member_join", {
+      name,
+      userId,
+      message: `Xin chào ${name}! Chào mừng con đến với Tiệm Bói Huyền Bí.`
+    });
+
+    console.log("Khách vào LIVE:", name);
+  });
+
+  // KHÁCH BÌNH LUẬN
   connection.on(WebcastEvent.CHAT, data => {
-    const userId = String(data.user?.uniqueId || "").toLowerCase();
-    const name = data.user?.nickname || data.user?.uniqueId || "Khách";
-    const comment = String(data.comment || "").trim();
+    const { userId, name } = getUser(data);
+    const comment = String(
+      data.comment || data.content || ""
+    ).trim();
 
     if (!userId || !comment) return;
 
@@ -233,29 +295,29 @@ function startTikTok() {
       time: Date.now()
     });
 
-    // Chỉ lưu bình luận, không cấp lượt xem bói.
     sendEvent("chat_received", {
       name,
       comment
     });
+
+    console.log("Bình luận:", name, comment);
   });
 
+  // KHÁCH GỬI QUÀ
   connection.on(WebcastEvent.GIFT, data => {
-    const userId = String(data.user?.uniqueId || "").toLowerCase();
-    const name = data.user?.nickname || data.user?.uniqueId || "Khách";
-
+    const { userId, name } = getUser(data);
     if (!userId) return;
 
     const gift = getGiftInfo(data);
 
-    // Quà dạng streak chỉ xử lý khi kết thúc streak.
+    // Chỉ xử lý streak khi đã kết thúc.
     if (gift.type === 1 && Number(data.repeatEnd) !== 1) {
       return;
     }
 
-    if (gift.diamonds * gift.count < MIN_GIFT_DIAMONDS) {
-      return;
-    }
+    const totalDiamonds = gift.diamonds * gift.count;
+
+    if (totalDiamonds < MIN_GIFT_DIAMONDS) return;
 
     const comment = lastComments.get(userId);
 
@@ -264,16 +326,17 @@ function startTikTok() {
         ? comment.question
         : "Hãy gửi lời phán vui vẻ dành cho tôi.";
 
-    console.log(
-      `${name} gửi ${gift.name} x${gift.count}`
-    );
-
-    sendEvent("gift", {
+    sendEvent("gift_received", {
       name,
       gift: gift.name,
       count: gift.count,
-      diamonds: gift.diamonds * gift.count
+      diamonds: totalDiamonds,
+      question
     });
+
+    console.log(
+      `${name} gửi ${gift.name} x${gift.count}`
+    );
 
     addGuest({
       userId,
@@ -303,12 +366,17 @@ function startTikTok() {
       status: tiktokStatus
     });
 
-    setTimeout(startTikTok, 30000);
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(startTikTok, 30000);
   });
 
   connection.on(ControlEvent.ERROR, error => {
     console.error("TikTok ERROR:", error?.message || error);
     tiktokStatus = "Lỗi kết nối TikTok";
+
+    sendEvent("tiktok_status", {
+      status: tiktokStatus
+    });
   });
 
   connection.connect().catch(error => {
@@ -317,11 +385,12 @@ function startTikTok() {
     tiktokStatus = "Chưa kết nối được - chờ thử lại";
     liveConnection = null;
 
-    setTimeout(startTikTok, 30000);
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(startTikTok, 30000);
   });
 }
 
-// Trạng thái máy chủ
+// TRẠNG THÁI
 app.get("/api/status", (req, res) => {
   res.json({
     ok: true,
@@ -342,10 +411,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Kết nối sự kiện thời gian thực với giao diện
+// SỰ KIỆN THỜI GIAN THỰC
 app.get("/api/events", (req, res) => {
   res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders?.();
 
@@ -356,12 +425,22 @@ app.get("/api/events", (req, res) => {
 
   clients.add(res);
 
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(": ping\n\n");
+    } catch {
+      clearInterval(heartbeat);
+      clients.delete(res);
+    }
+  }, 20000);
+
   req.on("close", () => {
+    clearInterval(heartbeat);
     clients.delete(res);
   });
 });
 
-// Lấy hàng chờ và lịch sử
+// TRẠNG THÁI HÀNG CHỜ
 app.get("/api/state", (req, res) => {
   res.json({
     ok: true,
@@ -373,14 +452,15 @@ app.get("/api/state", (req, res) => {
     currentGuest: currentGuest
       ? {
           name: currentGuest.name,
-          question: currentGuest.question
+          question: currentGuest.question,
+          gift: currentGuest.gift
         }
       : null,
     history: answerHistory
   });
 });
 
-// Không cho khách tự gọi API để xem bói miễn phí.
+// KHÔNG CHO GỬI CÂU HỎI MIỄN PHÍ
 app.post("/api/ask", (req, res) => {
   res.status(403).json({
     ok: false,
