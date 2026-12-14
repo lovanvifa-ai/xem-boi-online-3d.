@@ -3,64 +3,354 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ADMIN - XEM BÓI ONLINE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tiệm Bói Huyền Bí 3D</title>
 <style>
-body{background:#100b1c;color:white;font-family:Arial;padding:20px}
-main{max-width:650px;margin:25px auto;background:#211832;padding:25px;border-radius:18px;border:1px solid #a77cff}
-h1{color:#e8c77c;text-align:center}
-input,button{width:100%;padding:14px;margin:9px 0;border-radius:10px;box-sizing:border-box}
-input{background:#100b1c;color:white;border:1px solid #8061a6}
-button{background:#bd8aef;border:0;font-weight:bold;cursor:pointer}
-#queue,#current,#answer{background:#140f20;padding:15px;border-radius:10px;margin-top:12px;white-space:pre-wrap}
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080511;color:#fff;
+ font-family:Arial,sans-serif;
+}
+button,input{font:inherit}
+.app{max-width:1100px;margin:auto;min-height:100vh}
+header{
+ padding:15px;display:flex;align-items:center;
+ justify-content:space-between;
+ background:#171024;border-bottom:1px solid #80602d;
+ position:sticky;top:0;z-index:5;
+}
+.brand{font-size:20px;font-weight:bold;color:#f8d77a}
+.status{font-size:12px;color:#a9e9a9}
+.live{background:#d71952;padding:6px 12px;border-radius:20px}
+.scene{
+ margin:12px;border:1px solid #8c713d;border-radius:18px;
+ min-height:450px;position:relative;overflow:hidden;
+ background:
+ radial-gradient(ellipse at 50% 65%,#624326 0%,transparent 55%),
+ linear-gradient(#15102d,#34214b 55%,#25170f);
+ perspective:800px;
+}
+.moon{
+ position:absolute;right:12%;top:35px;width:90px;height:90px;
+ border-radius:50%;background:#f8e5a7;
+ box-shadow:0 0 55px #ffe3a1;
+}
+.stars{
+ position:absolute;inset:0;
+ background-image:
+ radial-gradient(2px 2px at 20% 20%,white,transparent),
+ radial-gradient(2px 2px at 70% 25%,#fff2a5,transparent),
+ radial-gradient(2px 2px at 35% 45%,white,transparent),
+ radial-gradient(2px 2px at 85% 60%,white,transparent);
+}
+.fog{
+ position:absolute;bottom:0;width:200%;height:120px;
+ background:linear-gradient(transparent,#a58c9c33,transparent);
+ animation:fog 12s linear infinite;
+}
+@keyframes fog{from{transform:translateX(-20%)}to{transform:translateX(-55%)}}
+.hut{
+ position:absolute;bottom:0;width:100%;height:115px;
+ background:linear-gradient(#8d6336,#432b1d);
+ border-top:8px solid #c79a4e;
+}
+.hut:before{
+ content:"";position:absolute;left:8%;right:8%;top:-55px;
+ height:55px;background:#8c6138;
+ clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+.character{
+ position:absolute;bottom:80px;left:50%;
+ transform:translateX(-50%);
+ text-align:center;z-index:2;
+ animation:breathe 2s ease-in-out infinite;
+}
+@keyframes breathe{
+ 0%,100%{transform:translateX(-50%) translateY(0)}
+ 50%{transform:translateX(-50%) translateY(-9px)}
+}
+.wizard{
+ font-size:115px;
+ filter:drop-shadow(0 10px 15px #0009);
+}
+.wizard-name{
+ background:#201329dd;padding:8px 18px;
+ border:1px solid #d8b45e;border-radius:20px;
+ color:#ffe6a1;font-weight:bold;
+}
+.crystal{
+ position:absolute;left:50%;bottom:23px;
+ transform:translateX(-50%);
+ font-size:40px;
+ animation:glow 2s infinite;
+}
+@keyframes glow{
+ 50%{filter:drop-shadow(0 0 20px #c99aff);transform:translateX(-50%) scale(1.12)}
+}
+.speech{
+ position:absolute;z-index:3;top:15px;left:5%;
+ width:90%;background:#21172add;
+ border:1px solid #d4ae62;border-radius:12px;
+ padding:13px;color:#ffe7a6;
+ min-height:65px;text-align:center;
+}
+.panel{
+ margin:12px;padding:16px;
+ border:1px solid #80602d;border-radius:15px;
+ background:#171124;
+}
+h2{color:#f5d27e;font-size:18px;margin:0 0 13px}
+input{
+ width:100%;padding:14px;border-radius:10px;
+ border:1px solid #927447;background:#0d0a17;
+ color:white;outline:none;margin-bottom:10px;
+}
+button{
+ border:0;border-radius:10px;padding:12px;
+ background:linear-gradient(100deg,#a77b36,#e7c16d);
+ color:#211506;font-weight:bold;cursor:pointer;
+}
+.submit{width:100%;font-size:16px}
+button:disabled{opacity:.5}
+.answer{
+ padding:14px;background:#251b32;border-radius:12px;
+ border-left:4px solid #e4c16e;
+ line-height:1.6;white-space:pre-wrap;
+}
+.queue-item{
+ padding:10px;margin:7px 0;
+ background:#251b32;border-radius:8px;
+ display:flex;justify-content:space-between;gap:10px;
+}
+.small{font-size:12px;color:#bcb1c8}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+footer{text-align:center;padding:20px;color:#9d91a8;font-size:12px}
+@media(min-width:700px){
+ .main-grid{display:grid;grid-template-columns:1.5fr 1fr;align-items:start}
+ .scene{min-height:570px}
+}
 </style>
 </head>
 <body>
-<main>
-<h1>🔮 BẢNG ĐIỀU KHIỂN</h1>
-<input id="password" type="password" placeholder="Mật khẩu Admin">
-<button onclick="refresh()">Kết nối bảng điều khiển</button>
-<div id="current">Chưa có khách đang hỏi.</div>
-<button onclick="nextGuest()">👤 GỌI KHÁCH TIẾP THEO</button>
-<button onclick="answerGuest()">✨ AI TRẢ LỜI CÂU HỎI</button>
-<div id="answer"></div>
-<h3>📜 Hàng chờ khách</h3>
-<div id="queue"></div>
-</main>
+<div class="app">
+
+<header>
+ <div>
+  <div class="brand">🔮 TIỆM BÓI HUYỀN BÍ</div>
+  <div class="status" id="connection">● Đang kiểm tra máy chủ...</div>
+ </div>
+ <div class="live">● LIVE</div>
+</header>
+
+<div class="main-grid">
+<div>
+ <section class="scene">
+  <div class="stars"></div>
+  <div class="moon"></div>
+  <div class="fog"></div>
+  <div class="hut"></div>
+  <div class="speech" id="speech">
+   🧙🏻‍♂️ Xin chào! Ta đang chờ vị khách tiếp theo...
+  </div>
+  <div class="character">
+   <div class="wizard" id="wizard">🧙🏻‍♂️</div>
+   <div class="wizard-name">THẦY BÓI AI</div>
+  </div>
+  <div class="crystal">🔮</div>
+ </section>
+
+ <section class="panel">
+  <h2>✨ GỬI CÂU HỎI</h2>
+  <form id="askForm">
+   <input id="guest" maxlength="40"
+    placeholder="Tên TikTok của bạn..." required>
+   <input id="question" maxlength="500"
+    placeholder="Bạn muốn hỏi điều gì?" required>
+   <button class="submit" id="send">🔮 GỬI CÂU HỎI</button>
+  </form>
+  <p class="small">Hãy đặt câu hỏi lịch sự và rõ ràng.</p>
+ </section>
+
+ <section class="panel">
+  <h2>🌟 LỜI PHÁN CỦA THẦY BÓI</h2>
+  <div class="answer" id="answer">
+   Chưa có câu hỏi nào. Hãy là vị khách đầu tiên!
+  </div>
+  <div class="actions" style="margin-top:12px">
+   <button id="speak">🔊 Đọc lại</button>
+   <button id="stop">⏹ Dừng giọng đọc</button>
+  </div>
+ </section>
+</div>
+
+<div>
+ <section class="panel">
+  <h2>👥 DANH SÁCH KHÁCH</h2>
+  <div id="queue">
+   <div class="small">Chưa có khách đang chờ.</div>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2>📡 TIKTOK LIVE</h2>
+  <p id="tiktok">Đang kiểm tra kết nối TikTok...</p>
+  <p class="small">
+   Trạng thái này được lấy từ máy chủ nếu API được cài đặt.
+  </p>
+ </section>
+
+ <section class="panel">
+  <h2>✨ HƯỚNG DẪN</h2>
+  <p>1. Nhập tên TikTok.</p>
+  <p>2. Viết câu hỏi muốn xem bói.</p>
+  <p>3. Nhấn gửi câu hỏi.</p>
+  <p>4. Chờ thầy bói AI trả lời.</p>
+  <p class="small">
+   Nội dung bói toán chỉ mang tính giải trí, không phải dự đoán chắc chắn tương lai.
+  </p>
+ </section>
+</div>
+</div>
+
+<footer>TIỆM BÓI HUYỀN BÍ 3D · AI FORTUNE TELLER</footer>
+</div>
+
 <script>
-let guest=null;
-function headers(){
- return {"Content-Type":"application/json","x-admin-password":document.getElementById("password").value};
+const $ = id => document.getElementById(id);
+let lastAnswer = "";
+let lastText = "";
+let busy = false;
+let localQueue = [];
+let lastSpeech = "";
+
+function speak(text){
+ if(!("speechSynthesis" in window)) return;
+ speechSynthesis.cancel();
+ const msg = new SpeechSynthesisUtterance(text);
+ msg.lang = "vi-VN";
+ msg.rate = 0.93;
+ msg.pitch = 0.88;
+ const voices = speechSynthesis.getVoices();
+ const voice = voices.find(v => v.lang.toLowerCase().includes("vi"));
+ if(voice) msg.voice = voice;
+ speechSynthesis.speak(msg);
+ lastSpeech = text;
 }
-async function refresh(){
+
+function showSpeech(text){
+ $("speech").textContent = text;
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function renderQueue(){
+ if(!localQueue.length){
+  $("queue").innerHTML='<div class="small">Chưa có khách đang chờ.</div>';
+  return;
+ }
+ $("queue").innerHTML=localQueue.map((item,i)=>
+ `<div class="queue-item">
+ <span>${i+1}. ${escapeHTML(item.name)}</span>
+ <span class="small">Đang chờ</span>
+ </div>`
+ ).join("");
+}
+
+async function checkServer(){
  try{
-  const r=await fetch("/api/state");
+  const r=await fetch("/api/status",{cache:"no-store"});
+  if(!r.ok) throw Error();
   const d=await r.json();
-  guest=d.currentGuest;
-  document.getElementById("current").textContent=guest?
-   "Khách: "+guest.name+"\nCâu hỏi: "+guest.question:
-   "Chưa có khách đang hỏi.";
-  document.getElementById("queue").textContent=d.queue.length?
-   d.queue.map((x,i)=>(i+1)+". "+x.name+": "+x.question).join("\n"):
-   "Chưa có khách trong hàng chờ.";
- }catch(e){alert("Không kết nối được máy chủ.");}
+  $("connection").textContent="● Máy chủ đã kết nối";
+  if(d.tiktokStatus){
+   $("tiktok").textContent=d.tiktokStatus;
+  }else{
+   $("tiktok").textContent="Máy chủ chưa cung cấp trạng thái TikTok.";
+  }
+ }catch(e){
+  $("connection").textContent="● Chưa kết nối API máy chủ";
+  $("tiktok").textContent="Chưa nhận được trạng thái TikTok.";
+ }
 }
-async function nextGuest(){
- const r=await fetch("/api/admin/next",{method:"POST",headers:headers()});
+
+async function getAnswer(name,question){
+ const r=await fetch("/api/ask",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({name,guest:name,question})
+ });
+ if(!r.ok) throw Error("Máy chủ trả về lỗi "+r.status);
  const d=await r.json();
- if(!r.ok)return alert(d.error);
- guest=d.currentGuest;
- document.getElementById("answer").textContent="";
- refresh();
+ if(d.answer) return d.answer;
+ if(d.reply) return d.reply;
+ if(d.data && d.data.answer) return d.data.answer;
+ throw Error("Máy chủ chưa trả về nội dung câu trả lời.");
 }
-async function answerGuest(){
- if(!guest)return alert("Chưa có khách.");
- document.getElementById("answer").textContent="AI đang suy nghĩ...";
- const r=await fetch("/api/admin/answer",{method:"POST",headers:headers()});
- const d=await r.json();
- document.getElementById("answer").textContent=d.answer||d.error;
+
+async function processQuestion(name,question){
+ if(busy) return;
+ busy=true;
+ $("send").disabled=true;
+ $("wizard").textContent="🧙🏻‍♂️";
+ showSpeech("🔮 Thầy đang nhìn vào quả cầu pha lê...");
+ $("answer").textContent="Đang xem xét câu hỏi của "+name+"...";
+
+ try{
+  const answer=await getAnswer(name,question);
+  if(answer===lastAnswer){
+   throw Error("Câu trả lời bị trùng. Vui lòng thử lại sau.");
+  }
+  lastAnswer=answer;
+  $("answer").textContent=name+": "+answer;
+  showSpeech(name+" ơi, thầy đã có lời phán dành cho bạn!");
+  speak(name+" ơi! "+answer);
+ }catch(e){
+  $("answer").textContent="Chưa thể nhận câu trả lời AI: "+e.message;
+  showSpeech("Thầy đang gặp sự cố kết nối máy chủ.");
+ }
+ busy=false;
+ $("send").disabled=false;
 }
-setInterval(refresh,5000);
+
+$("askForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const name=$("guest").value.trim();
+ const question=$("question").value.trim();
+ if(!name||!question) return;
+ if(busy){
+  alert("Thầy đang trả lời khách trước. Vui lòng chờ nhé!");
+  return;
+ }
+ if(localQueue.some(q=>q.name===name && q.question===question)){
+  alert("Câu hỏi này đã được gửi rồi.");
+  return;
+ }
+ localQueue.push({name,question});
+ renderQueue();
+ $("question").value="";
+ await processQuestion(name,question);
+ localQueue.shift();
+ renderQueue();
+});
+
+$("speak").onclick=()=>{
+ if(lastSpeech) speak(lastSpeech);
+};
+$("stop").onclick=()=>{
+ if("speechSynthesis" in window) speechSynthesis.cancel();
+};
+
+if("speechSynthesis" in window){
+ speechSynthesis.onvoiceschanged=()=>{};
+}
+checkServer();
+setInterval(checkServer,15000);
 </script>
 </body>
 </html>
