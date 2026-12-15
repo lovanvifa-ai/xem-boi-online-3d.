@@ -10,7 +10,6 @@ import {
 const app = express();
 const PORT = process.env.PORT || 10000;
 const USERNAME = process.env.TIKTOK_USERNAME || "vitieubao2012";
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const AUTO_CONNECT = process.env.AUTO_CONNECT !== "false";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -53,15 +52,20 @@ function notice(message) {
   sendEvent({ type: "notice", message });
 }
 
+function cleanText(value, max = 500) {
+  return String(value || "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .trim()
+    .slice(0, max);
+}
+
 function addHistory(item) {
   history.unshift({
     ...item,
     time: new Date().toISOString()
   });
 
-  if (history.length > MAX_HISTORY) {
-    history.pop();
-  }
+  if (history.length > MAX_HISTORY) history.pop();
 }
 
 function renderQueue() {
@@ -71,141 +75,167 @@ function renderQueue() {
   });
 }
 
-function cleanText(value, max = 500) {
-  return String(value || "")
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
-    .trim()
-    .slice(0, max);
+// ===================================
+// AI THẦY BÓI BẰNG JAVASCRIPT MIỄN PHÍ
+// Không API KEY - Không Gemini
+// ===================================
+
+function normalize(text) {
+  return String(text || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-// ==============================
-// AI THẦY BÓI
-// ==============================
-
-async function askGemini(name, question) {
-  if (!GEMINI_API_KEY) {
-    return {
-      ok: false,
-      answer: `${name}, hiện thầy chưa được kết nối trí tuệ AI. Con vui lòng chờ chủ phòng cấu hình AI rồi hỏi lại nhé!`
-    };
-  }
-
-  const prompt = `
-Bạn là Thầy Bói Huyền Bí trong một trò chơi giải trí tương tác TikTok LIVE.
-
-Người hỏi: ${name}
-Câu hỏi nguyên văn: ${question}
-
-YÊU CẦU:
-1. Trả lời đúng trọng tâm câu hỏi của khách.
-2. Xưng hô là thầy và con.
-3. Mở đầu bằng cách gọi đúng tên khách.
-4. Phân tích cụ thể theo nội dung khách hỏi.
-5. Đưa ra lời khuyên thực tế, dễ hiểu.
-6. Kết thúc bằng một câu chúc tốt đẹp.
-7. Trả lời tự nhiên, ấm áp, có phong cách thầy bói huyền bí.
-8. Độ dài khoảng 80 đến 140 từ tiếng Việt.
-9. Không dùng một câu trả lời chung cho mọi câu hỏi.
-10. Không tự bịa thông tin về cuộc đời, ngày sinh hoặc hoàn cảnh khách.
-11. Không khẳng định chắc chắn tương lai, không hứa hẹn chắc chắn về tiền bạc, tình duyên hoặc vận mệnh.
-12. Nếu câu hỏi thiếu thông tin hoặc không hiểu, hãy hỏi lại một cách lịch sự.
-13. Không lặp lại nguyên văn câu hỏi quá nhiều.
-14. Không trả lời nội dung nguy hiểm hoặc hướng dẫn gây hại.
-
-Đây là nội dung giải trí, không phải dự đoán khoa học.
-
-Chỉ trả về lời nói của thầy bằng tiếng Việt.
-`;
-
-  try {
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": GEMINI_API_KEY
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [{ text: prompt }]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.65,
-            maxOutputTokens: 500
-          }
-        }),
-        signal: AbortSignal.timeout(30000)
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error("Gemini error:", data);
-      return {
-        ok: false,
-        answer: `${name}, thầy đang gặp trục trặc khi luận giải câu hỏi. Con vui lòng thử lại sau nhé!`
-      };
-    }
-
-    const answer = data?.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("")
-      .trim();
-
-    if (!answer) {
-      return {
-        ok: false,
-        answer: `${name}, thầy chưa hiểu rõ ý con. Con hãy viết câu hỏi cụ thể hơn nhé!`
-      };
-    }
-
-    return {
-      ok: true,
-      answer
-    };
-
-  } catch (error) {
-    console.error("AI error:", error.message);
-
-    return {
-      ok: false,
-      answer: `${name}, đường truyền AI đang gián đoạn. Con vui lòng hỏi lại sau nhé!`
-    };
-  }
+function hasAny(text, words) {
+  return words.some(word => text.includes(normalize(word)));
 }
 
-// ==============================
-// LỜI CHÀO VÀ QUÀ TẶNG
-// ==============================
+function makeAIAnswer(name, question) {
+  const q = normalize(question);
+  const guest = cleanText(name, 50) || "con";
+
+  if (!q || q.length < 3) {
+    return `Thầy chưa nghe rõ câu hỏi của ${guest}. Con hãy nói rõ hơn một chút nhé. Con muốn hỏi về tình duyên, công việc, tiền bạc hay chuyện gia đình?`;
+  }
+
+  // Chào hỏi
+  if (hasAny(q, [
+    "xin chao", "chao thay", "hello", "hi thay",
+    "thay oi", "chao"
+  ]) && q.length < 35) {
+    return `Thầy chào ${guest}! Chào mừng con đến với phiên chợ huyền bí. Hôm nay con muốn hỏi điều gì? Thầy có thể cùng con luận giải vui về tình duyên, công việc, học tập, tài lộc hoặc gia đình. Chúc con có một buổi LIVE thật vui vẻ và nhiều may mắn!`;
+  }
+
+  // Tình yêu, tình duyên
+  if (hasAny(q, [
+    "tinh duyen", "tinh yeu", "nguoi yeu",
+    "crush", "vo chong", "hon nhan",
+    "ket hon", "chia tay", "nguoi ay",
+    "co nguoi yeu", "bao gio yeu"
+  ])) {
+    let detail = "";
+
+    if (hasAny(q, ["chia tay", "nguoi cu", "quay lai", "nguoi yeu cu"])) {
+      detail = `Nếu con đang băn khoăn về người cũ, hãy nhìn vào lý do hai người từng xa cách và xem điều gì đã thực sự thay đổi. Đừng chỉ vì nhớ một kỷ niệm đẹp mà bỏ qua những vấn đề cũ.`;
+    } else if (hasAny(q, ["bao gio", "khi nao", "may thang", "nam nay"])) {
+      detail = `Về thời điểm gặp được người phù hợp, thầy không thể khẳng định ngày tháng chính xác. Con hãy mở rộng các mối quan hệ, tham gia hoạt động mình yêu thích và cho bản thân cơ hội gặp gỡ người mới.`;
+    } else {
+      detail = `Chuyện tình cảm cần có sự chân thành từ cả hai phía. Con hãy quan sát cách người ấy quan tâm, lắng nghe và tôn trọng mình, thay vì chỉ dựa vào lời nói hoặc những dấu hiệu mơ hồ.`;
+    }
+
+    return `${guest}, thầy luận vui về đường tình duyên của con nhé. ${detail} Điều quan trọng là con cần biết mình mong muốn một mối quan hệ như thế nào và đừng vội vàng đưa ra quyết định. Chúc con sớm tìm được niềm vui và sự bình yên trong tình cảm!`;
+  }
+
+  // Tiền bạc, tài lộc
+  if (hasAny(q, [
+    "tien bac", "tai loc", "giau", "kiem tien",
+    "trung so", "xo so", "lam an", "kinh doanh",
+    "may man", "thu nhap", "no tien"
+  ])) {
+    let detail = "";
+
+    if (hasAny(q, ["trung so", "xo so", "so de", "danh de"])) {
+      detail = `Riêng chuyện trúng số hay con số may mắn, không ai có thể dự đoán chính xác kết quả. Con đừng đặt tiền vào may rủi hoặc vay mượn để chơi nhé.`;
+    } else if (hasAny(q, ["no tien", "kho khan", "thieu tien"])) {
+      detail = `Nếu đang khó khăn tài chính, con hãy ghi rõ các khoản thu chi, ưu tiên khoản cần thiết và lên kế hoạch trả nợ phù hợp. Tránh vay nóng để giải quyết tạm thời.`;
+    } else if (hasAny(q, ["kinh doanh", "buon ban", "lam an"])) {
+      detail = `Nếu con đang kinh doanh, hãy chú ý nhu cầu khách hàng, chi phí và dòng tiền. Nên thử ở quy mô nhỏ trước khi bỏ một khoản vốn lớn.`;
+    } else {
+      detail = `Muốn tài chính tốt hơn, con nên quản lý chi tiêu, tích lũy đều đặn và tìm cách nâng cao kỹ năng để tăng thu nhập. Cơ hội thường cần đi cùng sự chuẩn bị.`;
+    }
+
+    return `${guest}, về đường tài lộc, thầy gửi con một lời luận giải vui. ${detail} Đừng xem lời bói là căn cứ để đầu tư hoặc đánh cược tiền bạc. Chúc con làm ăn thuận lợi, chi tiêu sáng suốt và cuộc sống ngày càng ổn định!`;
+  }
+
+  // Công việc, sự nghiệp
+  if (hasAny(q, [
+    "cong viec", "su nghiep", "doi viec",
+    "that nghiep", "sep", "dong nghiep",
+    "thang tien", "di lam", "nghe nghiep"
+  ])) {
+    let detail = "";
+
+    if (hasAny(q, ["doi viec", "nghi viec", "chuyen viec"])) {
+      detail = `Nếu con đang muốn đổi việc, hãy cân nhắc mức lương, môi trường, cơ hội phát triển và khoản dự phòng trước khi nghỉ. Tốt nhất nên tìm hiểu công việc mới thật kỹ.`;
+    } else if (hasAny(q, ["that nghiep", "tim viec"])) {
+      detail = `Nếu con đang tìm việc, hãy cập nhật hồ sơ, luyện cách phỏng vấn và chủ động ứng tuyển những vị trí phù hợp. Đừng nản lòng nếu chưa có kết quả ngay.`;
+    } else {
+      detail = `Con hãy tập trung hoàn thành từng mục tiêu, giữ thái độ chuyên nghiệp và trao đổi rõ ràng với đồng nghiệp. Kết quả tốt thường đến từ sự kiên trì và năng lực thực tế.`;
+    }
+
+    return `${guest}, về con đường công việc, lời luận vui hôm nay nhắc con nên bình tĩnh và chủ động. ${detail} Chúc con sớm đạt được mục tiêu và gặp được những người đồng hành tốt!`;
+  }
+
+  // Học tập, thi cử
+  if (hasAny(q, [
+    "hoc tap", "thi cu", "thi dau",
+    "diem so", "tot nghiep", "vao dai hoc",
+    "kiem tra", "hoc hanh", "truong hoc"
+  ])) {
+    return `${guest}, về chuyện học hành, thầy luận vui rằng điều quan trọng nhất lúc này là sự chuẩn bị. Con hãy chia nội dung thành từng phần nhỏ, ôn tập đều đặn và dành thời gian nghỉ ngơi hợp lý. Nếu sắp thi, hãy luyện đề và xem lại những phần mình còn yếu. Không ai có thể chắc chắn trước kết quả thi, nhưng sự cố gắng sẽ giúp con tiến bộ. Chúc con tự tin và đạt kết quả tốt!`;
+  }
+
+  // Gia đình
+  if (hasAny(q, [
+    "gia dinh", "cha me", "bo me",
+    "con cai", "anh em", "ba me",
+    "nguoi than", "gia dao"
+  ])) {
+    return `${guest}, về chuyện gia đình, thầy muốn nhắn con rằng sự lắng nghe và chia sẻ rất quan trọng. Nếu đang có bất đồng, con hãy chọn lúc mọi người bình tĩnh để nói chuyện, tránh nóng giận hoặc giữ mọi chuyện trong lòng. Hãy quan tâm đến nhau bằng những hành động nhỏ mỗi ngày. Thầy chúc gia đình con luôn mạnh khỏe, hòa thuận và bình an!`;
+  }
+
+  // Sức khỏe
+  if (hasAny(q, [
+    "suc khoe", "benh", "dau dau",
+    "mat ngu", "met moi", "om dau"
+  ])) {
+    return `${guest}, về sức khỏe, thầy chỉ có thể gửi con lời nhắc hãy chăm sóc bản thân, ngủ đủ giấc, ăn uống điều độ và vận động phù hợp. Lời bói không thể chẩn đoán bệnh hay thay thế bác sĩ. Nếu con đang có triệu chứng bất thường hoặc kéo dài, hãy đi khám để được tư vấn đúng cách. Chúc con luôn mạnh khỏe và bình an!`;
+  }
+
+  // Tương lai, vận mệnh chung
+  if (hasAny(q, [
+    "tuong lai", "van menh", "so phan",
+    "tuong lai cua con", "cuoc doi",
+    "van may", "so menh"
+  ])) {
+    return `${guest}, nếu luận vui về tương lai, thầy muốn con nhớ rằng ngày mai chịu ảnh hưởng rất nhiều từ lựa chọn hôm nay. Hãy xác định điều con thực sự mong muốn, kiên trì với mục tiêu và đừng ngại điều chỉnh khi gặp khó khăn. Không ai có thể biết chắc mọi chuyện sẽ xảy ra. Con vẫn có quyền chủ động tạo ra những thay đổi tích cực cho cuộc sống của mình. Chúc con vững tin và gặp nhiều điều tốt đẹp!`;
+  }
+
+  // Thiếu chủ đề hoặc chưa hiểu
+  return `${guest}, thầy đã nhận được câu hỏi: "${cleanText(question, 160)}". Nhưng thầy chưa xác định được con đang muốn hỏi về điều gì. Con nói rõ hơn giúp thầy nhé: con muốn hỏi về tình duyên, tiền bạc, công việc, học tập, gia đình hay một chuyện cụ thể khác? Thầy chờ con chia sẻ thêm!`;
+}
+
+// ===================================
+// CHÀO KHÁCH VÀ QUÀ TẶNG
+// ===================================
 
 function makeWelcome(name) {
-  return `Thầy chào ${name}! Chào mừng con ghé thăm phiên chợ huyền bí. Chúc con luôn bình an, vui vẻ và gặp nhiều may mắn!`;
+  return `Thầy chào ${name}! Chào mừng con ghé thăm phiên chợ huyền bí. Con cứ thoải mái đặt câu hỏi nhé. Chúc con một ngày vui vẻ, bình an và nhiều may mắn!`;
 }
 
 function makeGiftFortune(name, gift, count) {
-  return `${name} vừa gửi tặng ${gift}${count > 1 ? ` số lượng ${count}` : ""}! Thầy cảm ơn tấm lòng của con. Chúc con luôn gặp điều tốt đẹp, công việc thuận lợi và cuộc sống nhiều niềm vui!`;
+  return `${name} vừa gửi tặng ${gift}${count > 1 ? ` số lượng ${count}` : ""}! Thầy cảm ơn tấm lòng của con. Chúc con luôn vui vẻ, bình an, công việc thuận lợi và gặp nhiều điều tốt đẹp!`;
 }
 
-// ==============================
-// HÀNG CHỜ TỰ ĐỘNG
-// ==============================
+// ===================================
+// HÀNG CHỜ
+// ===================================
 
 function addToQueue(job) {
   if (queue.length >= MAX_QUEUE) {
-    notice("Hàng chờ đang đông. Vui lòng đợi lượt nhé!");
+    notice("Hàng chờ đang đông. Con vui lòng đợi lượt nhé!");
     return false;
   }
 
   queue.push(job);
   renderQueue();
 
-  if (autoMode) {
-    processQueue();
-  }
+  if (autoMode) processQueue();
 
   return true;
 }
@@ -221,28 +251,13 @@ async function processQueue() {
       renderQueue();
 
       let answer = "";
-      let aiUsed = false;
 
       if (job.kind === "welcome") {
         answer = makeWelcome(job.name);
-      }
-
-      else if (job.kind === "gift") {
-        answer = makeGiftFortune(
-          job.name,
-          job.gift,
-          job.count
-        );
-      }
-
-      else if (job.kind === "chat") {
-        const result = await askGemini(
-          job.name,
-          job.comment
-        );
-
-        answer = result.answer;
-        aiUsed = result.ok;
+      } else if (job.kind === "gift") {
+        answer = makeGiftFortune(job.name, job.gift, job.count);
+      } else if (job.kind === "chat") {
+        answer = makeAIAnswer(job.name, job.comment);
       }
 
       const result = {
@@ -252,11 +267,9 @@ async function processQueue() {
         comment: job.comment || "",
         gift: job.gift || "",
         answer,
-        aiUsed,
-
+        aiUsed: job.kind === "chat",
         speak: true,
         speechText: answer,
-
         speech: {
           engine: "browser",
           lang: "vi-VN",
@@ -269,7 +282,6 @@ async function processQueue() {
       addHistory(result);
       sendEvent(result);
 
-      // Khoảng cách giữa các lượt đọc
       await new Promise(resolve => setTimeout(resolve, 4500));
     }
   } catch (error) {
@@ -284,15 +296,18 @@ async function processQueue() {
   }
 }
 
-// ==============================
-// API MÁY CHỦ
-// ==============================
+// ===================================
+// API
+// ===================================
 
 app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
     service: "xem-boi-online-3d",
-    version: "2.0",
+    version: "3.0",
+    aiEngine: "javascript-rule-based",
+    aiReady: true,
+    apiKeyRequired: false,
     speechEngine: "browser-speech-synthesis",
     speechKeyRequired: false
   });
@@ -307,7 +322,9 @@ app.get("/api/status", (req, res) => {
     username: USERNAME,
     autoReplyReady: true,
     autoMode,
-    aiReady: Boolean(GEMINI_API_KEY),
+    aiReady: true,
+    aiEngine: "javascript-rule-based",
+    apiKeyRequired: false,
     speechReady: true,
     speechKeyRequired: false
   });
@@ -343,7 +360,6 @@ app.get("/api/events", (req, res) => {
   });
 });
 
-// Khách gửi câu hỏi thủ công
 app.post("/api/ask", (req, res) => {
   const name = cleanText(req.body?.name || "Khách", 50);
   const comment = cleanText(req.body?.comment, 500);
@@ -369,7 +385,6 @@ app.post("/api/ask", (req, res) => {
   res.json({ ok: true });
 });
 
-// Bật tắt tự động
 app.post("/api/auto", (req, res) => {
   autoMode = req.body?.enabled === true;
 
@@ -378,9 +393,7 @@ app.post("/api/auto", (req, res) => {
     enabled: autoMode
   });
 
-  if (autoMode) {
-    processQueue();
-  }
+  if (autoMode) processQueue();
 
   res.json({
     ok: true,
@@ -388,17 +401,17 @@ app.post("/api/auto", (req, res) => {
   });
 });
 
-// ==============================
+// ===================================
 // KẾT NỐI TIKTOK LIVE
-// ==============================
+// ===================================
 
 function isDeviceBlocked(error) {
-  return /DEVICE_BLOCKED/i.test(
+  return /DEVICE_BLOCKED|rate_limit_account_day/i.test(
     String(error?.message || error || "")
   );
 }
 
-function scheduleRetry(delay = 30000) {
+function scheduleRetry(delay = 60000) {
   if (retryTimer || blocked) return;
 
   retryTimer = setTimeout(() => {
@@ -453,7 +466,6 @@ async function startTikTok() {
       );
 
       const comment = cleanText(data?.comment, 500);
-
       if (!comment) return;
 
       sendEvent({
@@ -470,7 +482,12 @@ async function startTikTok() {
 
       recentReplies.set(key, now);
 
-      // Chỉ đưa câu hỏi có nội dung vào hàng chờ.
+      if (recentReplies.size > 1000) {
+        for (const [k, time] of recentReplies) {
+          if (now - time > 60000) recentReplies.delete(k);
+        }
+      }
+
       if (/^(hi|hello|chào|xin chào|ok|haha|😂|❤️)$/i.test(comment)) {
         return;
       }
@@ -537,24 +554,24 @@ async function startTikTok() {
 
     if (isDeviceBlocked(error)) {
       blocked = true;
-      notice("TikTok từ chối kết nối DEVICE_BLOCKED. Đã dừng tự thử lại.");
+      notice("TikTok đang giới hạn kết nối. Hệ thống đã dừng tự thử lại để tránh bị giới hạn thêm.");
       return;
     }
 
     notice("TikTok kết nối thất bại: " + lastError);
-    scheduleRetry(30000);
+    scheduleRetry(60000);
   }
 }
 
-// ==============================
-// KHỞI ĐỘNG
-// ==============================
+// ===================================
+// KHỞI ĐỘNG MÁY CHỦ
+// ===================================
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
   console.log("TikTok:", USERNAME);
-  console.log("AI Gemini:", GEMINI_API_KEY ? "READY" : "NOT CONFIGURED");
-  console.log("Browser Vietnamese speech: READY");
+  console.log("JavaScript AI: READY - NO API KEY");
+  console.log("Vietnamese browser speech: READY");
 
   if (AUTO_CONNECT) {
     startTikTok();
