@@ -98,7 +98,7 @@ function makeGiftFortune(name, gift, count) {
   const isRose = /hoa hồng|rose/i.test(gift);
 
   if (isRose) {
-    return `${name} gửi tặng ${gift}! Thầy cảm ơn con. 🌹 Lời phán tình duyên vui: trái tim con đang hướng đến những điều ngọt ngào. Hãy chân thành, lắng nghe và trân trọng tình cảm nhé!`;
+    return `${name} gửi tặng ${gift}! Thầy cảm ơn con. Lời phán tình duyên vui: trái tim con đang hướng đến những điều ngọt ngào. Hãy chân thành và trân trọng tình cảm nhé!`;
   }
 
   return `${name} đã gửi ${gift}${count > 1 ? ` x${count}` : ""}! Thầy cảm ơn con. Lời bói vui: tình duyên cần chân thành, công việc cần kiên trì, tài lộc cần biết nắm bắt cơ hội. Chúc con may mắn!`;
@@ -112,6 +112,11 @@ function renderQueue() {
 }
 
 function addToQueue(job) {
+  if (queue.length >= 100) {
+    notice("Hàng chờ đang đông, vui lòng đợi!");
+    return;
+  }
+
   queue.push(job);
   renderQueue();
   processQueue();
@@ -131,7 +136,7 @@ async function processQueue() {
     if (job.kind === "gift") {
       answer = makeGiftFortune(job.name, job.gift, job.count);
     } else if (job.kind === "welcome") {
-      answer = `Thầy chào mừng ${job.name} đã ghé phòng LIVE! Chúc con vui vẻ và gặp nhiều may mắn!`;
+      answer = `Thầy chào ${job.name} đã ghé thăm! Chúc con hôm nay gặp nhiều may mắn và bình an!`;
     } else {
       answer = makeChatReply(job.name, job.comment);
     }
@@ -141,13 +146,24 @@ async function processQueue() {
       source: job.kind,
       name: job.name,
       gift: job.gift || "",
-      answer
+      answer,
+
+      // Thông tin dành cho giọng đọc miễn phí trên trình duyệt
+      speak: true,
+      speechText: answer,
+      speech: {
+        engine: "browser",
+        lang: "vi-VN",
+        rate: 0.9,
+        pitch: 0.85,
+        volume: 1
+      }
     };
 
     addHistory(result);
     sendEvent(result);
 
-    await new Promise(resolve => setTimeout(resolve, 2500));
+    await new Promise(resolve => setTimeout(resolve, 5000));
   }
 
   processing = false;
@@ -156,7 +172,9 @@ async function processQueue() {
 app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
-    service: "xem-boi-online-3d"
+    service: "xem-boi-online-3d",
+    speechEngine: "browser-speech-synthesis",
+    speechKeyRequired: false
   });
 });
 
@@ -168,7 +186,9 @@ app.get("/api/status", (req, res) => {
     lastError,
     username: USERNAME,
     autoReplyReady: true,
-    aiReady: false
+    aiReady: false,
+    speechReady: true,
+    speechKeyRequired: false
   });
 });
 
@@ -364,6 +384,7 @@ async function startTikTok() {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
+  console.log("Free browser speech enabled - No API KEY.");
 
   if (process.env.AUTO_CONNECT !== "false") {
     startTikTok();
