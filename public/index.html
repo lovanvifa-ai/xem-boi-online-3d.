@@ -238,7 +238,33 @@ async function loadStatus(){
   setStatus("serverStatus","serverDot",false,"Chưa kết nối");
   log("Không lấy được trạng thái: "+e.message);
  }
+} 
+const greetedGuests = new Map();
+
+function greetGuest(name){
+ if(!("speechSynthesis" in window)) return;
+
+ const now = Date.now();
+ const last = greetedGuests.get(name) || 0;
+
+ // Không chào lặp cùng khách trong 30 giây
+ if(now - last < 30000) return;
+ greetedGuests.set(name, now);
+
+ const message = `Thầy chào ${name}! Chào mừng con đến với điện phủ huyền bí. Chúc con hôm nay gặp nhiều may mắn, vạn sự hanh thông!`;
+
+ $("speech").textContent = message;
+
+ speechSynthesis.cancel();
+
+ const voice = new SpeechSynthesisUtterance(message);
+ voice.lang = "vi-VN";
+ voice.rate = 0.88;
+ voice.pitch = 0.85;
+
+ speechSynthesis.speak(voice);
 }
+
 function showEvent(event){
  let data;
  try{data=JSON.parse(event.data)}catch{return}
@@ -254,6 +280,8 @@ function showEvent(event){
   log("Trạng thái TikTok đã cập nhật");
  }else if(type==="member_join"){
   log(name+" đã tham gia LIVE");
+   greetGuest(String(name));
+}else if(type==="chat_received"){
  }else if(type==="chat_received"){
   log(name+" bình luận: "+message);
  }else if(type==="gift_received"){
