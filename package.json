@@ -1,17 +1,397 @@
 
-{
-  "name": "xem-boi-online-3d",
-  "version": "3.0.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "engines": {
-    "node": ">=20"
-  },
-  "dependencies": {
-    "express": "^5.1.0",
-    "tiktok-live-connector": "^2.6.0"
-  }
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10051f">
+<title>XEM BÓI ONLINE 3D | THẦY BÓI HUYỀN BÍ</title>
+<style>
+:root{
+--bg:#090411;--panel:rgba(29,13,48,.88);
+--gold:#f7d77a;--gold2:#b98935;
+--purple:#8d4bd0;--muted:#bba9cb;
+--green:#54e0a0;--red:#ff7777
 }
+*{box-sizing:border-box}
+body{
+margin:0;
+background:radial-gradient(ellipse at 50% 10%,#32144d 0,#13091f 42%,#08030f 100%);
+color:#fff;font-family:system-ui,sans-serif;min-height:100vh
+}
+body:before{
+content:"";position:fixed;inset:0;pointer-events:none;
+opacity:.17;background-image:radial-gradient(#f8d989 1px,transparent 1px);
+background-size:47px 47px
+}
+header{
+position:sticky;top:0;z-index:5;padding:13px 16px;
+background:#10071def;border-bottom:1px solid #8d673c66;
+backdrop-filter:blur(12px)
+}
+.top{
+max-width:1180px;margin:auto;display:flex;
+align-items:center;justify-content:space-between;gap:12px
+}
+.brand{font-weight:900;letter-spacing:1.5px;color:var(--gold);font-size:21px}
+.sub{font-size:10px;letter-spacing:2px;color:#c6afd8;margin-top:2px}
+.statuses{display:flex;gap:7px;flex-wrap:wrap}
+.pill{
+border:1px solid #75558e;border-radius:30px;
+padding:6px 10px;font-size:11px;color:#d8c9e6;background:#1a0d29
+}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#888;margin-right:5px}
+.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.bad{background:var(--red)}
+main{max-width:1180px;margin:auto;padding:20px 14px 40px}
+.hero{text-align:center;margin:8px 0 20px}
+.eyebrow{color:var(--gold);letter-spacing:4px;font-size:10px}
+.hero h1{
+font-family:Georgia,serif;font-size:clamp(25px,5vw,43px);
+margin:7px 0;color:#ffe7a7;text-shadow:0 0 24px #d49b45a0
+}
+.hero p{color:var(--muted);font-size:13px;margin:0}
+.layout{
+display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px
+}
+.panel{
+background:linear-gradient(145deg,#28143bdc,#12091eef);
+border:1px solid #a77b4c66;border-radius:20px;
+box-shadow:0 15px 45px #0008,inset 0 1px #fff1;overflow:hidden
+}
+.panel-head{
+padding:14px 17px;border-bottom:1px solid #ffffff13;
+display:flex;justify-content:space-between;align-items:center
+}
+.panel-head h2{font-size:13px;letter-spacing:1.3px;color:var(--gold);margin:0}
+.panel-body{padding:16px}
+.sanctum{
+min-height:420px;position:relative;display:flex;
+flex-direction:column;align-items:center;justify-content:center;
+overflow:hidden;
+background:radial-gradient(ellipse at 50% 62%,#6b3485 0,#29123f 35%,#10071c 75%)
+}
+.sanctum:before,.sanctum:after{
+content:"";position:absolute;width:280px;height:280px;
+border:1px solid #d7a95b55;border-radius:50%;
+box-shadow:0 0 50px #9c59d055,inset 0 0 40px #9c59d033
+}
+.sanctum:after{
+width:350px;height:350px;border-style:dashed;
+animation:spin 55s linear infinite
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orb{
+position:relative;z-index:2;width:155px;height:155px;border-radius:50%;
+background:radial-gradient(circle at 35% 28%,#fff5d9 0,#c99aff 5%,#7543a5 28%,#28113f 68%,#090411 100%);
+box-shadow:0 0 25px #d9a6ff,0 0 75px #9b4ad9,0 0 130px #7135a9;
+display:grid;place-items:center;animation:float 4s ease-in-out infinite
+}
+.orb:before{
+content:"";position:absolute;inset:9px;border:1px solid #f8d98d99;border-radius:50%
+}
+.orb span{font-size:49px;filter:drop-shadow(0 0 12px #ffe6a0)}
+@keyframes float{50%{transform:translateY(-10px)}}
+.wizard{z-index:2;text-align:center;margin-top:16px}
+.wizard .emoji{font-size:66px;filter:drop-shadow(0 0 18px #f5c96b)}
+.wizard strong{
+display:block;color:#ffe5a1;font-family:Georgia,serif;font-size:19px
+}
+.wizard small{color:#d7c3e8}
+.welcome{
+z-index:2;margin:16px 12px 0;padding:12px 16px;text-align:center;
+max-width:480px;border:1px solid #d3a45c66;background:#13091dbb;
+border-radius:14px;color:#f3e5ff;font-size:13px;line-height:1.6
+}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.stat{background:#10091a;border:1px solid #ffffff13;border-radius:13px;padding:12px}
+.stat small{color:#bba9cb;font-size:11px}
+.stat b{display:block;color:var(--gold);font-size:19px;margin-top:4px}
+.gifts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.gift{
+background:#160b23;border:1px solid #8c639b66;
+border-radius:13px;padding:12px 5px;text-align:center
+}
+.gift .g{font-size:25px}
+.gift b{display:block;font-size:12px;color:#ffe6a5;margin-top:4px}
+.gift small{font-size:10px;color:#bca9ce}
+.queue{min-height:105px;color:#bba9cb;font-size:12px}
+.queue-item{
+display:flex;align-items:center;justify-content:space-between;
+padding:9px 0;border-bottom:1px solid #ffffff12
+}
+.queue-item b{color:#f2e2ff}
+.tag{font-size:10px;border-radius:20px;padding:4px 8px;background:#4c2b66;color:#f3d9ff}
+.feed{
+height:155px;overflow:auto;background:#0d0615;
+border:1px solid #ffffff12;border-radius:12px;
+padding:10px;font-size:11px;color:#c9b8d8;line-height:1.6
+}
+.feed p{margin:0 0 7px}
+.note{font-size:11px;color:#a995bb;line-height:1.55;margin-top:12px}
+.full{grid-column:1/-1}
+.btn{
+border:1px solid #d9b56a;
+background:linear-gradient(135deg,#f1d58a,#a97935);
+color:#21132a;font-weight:800;border-radius:12px;
+padding:11px 15px;cursor:pointer
+}
+.muted{color:#bba9cb}
+@media(max-width:760px){
+header{padding:10px}
+.top{align-items:flex-start;flex-direction:column}
+.statuses{justify-content:flex-start}
+.layout{grid-template-columns:1fr}
+.sanctum{min-height:390px}
+.hero{margin-top:4px}
+.full{grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="top">
+<div>
+<div class="brand">✦ XEM BÓI ONLINE 3D ✦</div>
+<div class="sub">THẦY BÓI HUYỀN BÍ • LIVE TƯƠNG TÁC</div>
+</div>
+<div class="statuses">
+<span class="pill">
+<i class="dot" id="serverDot"></i>
+<span id="serverText">Đang kiểm tra máy chủ</span>
+</span>
+<span class="pill">
+<i class="dot" id="liveDot"></i>
+<span id="liveText">Đang kiểm tra TikTok</span>
+</span>
+</div>
+</div>
+</header>
+
+<main>
+<div class="hero">
+<div class="eyebrow">☽ HUYỀN CƠ • TÂM LINH • VẬN MỆNH ☾</div>
+<h1>Điện Phủ Huyền Bí</h1>
+<p>Cánh cửa vận mệnh đang chờ người hữu duyên ghé thăm</p>
+</div>
+
+<div class="layout">
+
+<section class="panel">
+<div class="panel-head">
+<h2>🔮 ĐIỆN ĐƯỜNG TIÊN TRI</h2>
+<span class="tag">LIVE 3D</span>
+</div>
+
+<div class="sanctum">
+<div class="orb"><span>🔮</span></div>
+<div class="wizard">
+<div class="emoji">🧙🏻‍♂️</div>
+<strong>Thầy Bói Huyền Bí</strong>
+<small>Người giữ bí mật vận mệnh</small>
+</div>
+<div class="welcome" id="welcome">
+“Thầy đã mở điện. Xin chào các con hữu duyên ghé thăm!
+Hãy gửi lời chào và cùng chờ những thông điệp may mắn.”
+</div>
+</div>
+
+<div class="panel-body">
+<div class="grid2">
+<div class="stat">
+<small>👥 Khách đang chờ</small>
+<b id="queueCount">0</b>
+</div>
+<div class="stat">
+<small>🎁 Quà đã nhận</small>
+<b id="giftCount">0</b>
+</div>
+</div>
+</div>
+</section>
+
+<aside style="display:grid;gap:16px;align-content:start">
+
+<section class="panel">
+<div class="panel-head">
+<h2>🎁 QUÀ TẶNG LIVE</h2>
+<span class="tag">TikTok LIVE</span>
+</div>
+<div class="panel-body">
+<div class="gifts">
+<div class="gift">
+<div class="g">🌹</div>
+<b>Hoa hồng</b>
+<small>Quà TikTok</small>
+</div>
+<div class="gift">
+<div class="g">❤️</div>
+<b>Trái tim</b>
+<small>Quà TikTok</small>
+</div>
+<div class="gift">
+<div class="g">💎</div>
+<b>Kim cương</b>
+<small>Quà TikTok</small>
+</div>
+</div>
+<p class="note">
+Chỉ sự kiện quà tặng thật nhận từ TikTok LIVE mới được đưa vào hàng chờ xem bói.
+Hình minh họa không phải nút tặng quà.
+</p>
+</div>
+</section>
+
+<section class="panel">
+<div class="panel-head">
+<h2>🕯️ DANH SÁCH HỮU DUYÊN</h2>
+<span class="tag">Hàng chờ</span>
+</div>
+<div class="panel-body">
+<div class="queue" id="queue">
+<div class="muted">Đang chờ khách gửi quà TikTok thật...</div>
+</div>
+</div>
+</section>
+
+</aside>
+
+<section class="panel full">
+<div class="panel-head">
+<h2>📜 LỜI PHÁN CỦA THẦY</h2>
+<span class="tag" id="readingState">Đang chờ</span>
+</div>
+<div class="panel-body">
+<div id="reading" style="font-family:Georgia,serif;font-size:15px;line-height:1.8;color:#f6e8ff">
+“Khi có khách gửi quà TikTok thật, thầy sẽ lần lượt tiếp nhận và gửi lời phán tại đây.”
+</div>
+</div>
+</section>
+
+<section class="panel full">
+<div class="panel-head">
+<h2>📡 NHẬT KÝ LIVE</h2>
+<button class="btn" id="refreshBtn">Làm mới trạng thái</button>
+</div>
+<div class="panel-body">
+<div class="feed" id="feed">
+<p>• Điện phủ đã khởi động. Đang chờ kết nối máy chủ...</p>
+</div>
+<p class="note">
+Giao diện chỉ hiển thị trạng thái mà máy chủ cung cấp.
+Để nhận quà thật và tự động xử lý, backend cần có TikTok LIVE connector và luồng sự kiện tương ứng.
+</p>
+</div>
+</section>
+
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+function log(msg){
+const p=document.createElement('p');
+p.textContent='• '+new Date().toLocaleTimeString('vi-VN')+' — '+msg;
+$('feed').prepend(p);
+}
+
+function setStatus(id,textId,ok,text){
+$(id).className='dot '+(ok?'ok':'bad');
+$(textId).textContent=text;
+}
+
+async function refresh(){
+try{
+const r=await fetch('/api/status',{cache:'no-store'});
+if(!r.ok)throw Error('HTTP '+r.status);
+
+const d=await r.json();
+
+setStatus('serverDot','serverText',true,'Máy chủ đã kết nối');
+
+const connected=!!(d.tiktokConnected??d.tiktok_connected??d.connected);
+
+setStatus(
+'liveDot','liveText',connected,
+connected?'TikTok đã kết nối':'TikTok chưa kết nối'
+);
+
+if(d.queueCount!==undefined)
+$('queueCount').textContent=d.queueCount;
+
+if(d.giftCount!==undefined)
+$('giftCount').textContent=d.giftCount;
+
+if(d.currentReading)
+$('reading').textContent=d.currentReading;
+
+if(d.welcome)
+$('welcome').textContent=d.welcome;
+
+if(Array.isArray(d.queue)){
+$('queue').innerHTML=d.queue.length
+?d.queue.map((x,i)=>`
+<div class="queue-item">
+<b>${i+1}. ${escapeHtml(x.nickname||x.username||'Khách TikTok')}</b>
+<span class="tag">${escapeHtml(x.status||'Đang chờ')}</span>
+</div>`).join('')
+:'<div class="muted">Đang chờ khách gửi quà TikTok thật...</div>';
+}
+
+}catch(e){
+setStatus('serverDot','serverText',false,'Máy chủ chưa kết nối');
+setStatus('liveDot','liveText',false,'Chưa rõ trạng thái TikTok');
+}
+}
+
+function escapeHtml(s){
+return String(s).replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+}
+
+$('refreshBtn').addEventListener('click',()=>{
+refresh();
+log('Đã yêu cầu cập nhật trạng thái');
+});
+
+refresh();
+setInterval(refresh,10000);
+
+try{
+const es=new EventSource('/api/events');
+
+es.onopen=()=>{
+log('Đã mở luồng cập nhật trực tiếp');
+};
+
+es.onmessage=e=>{
+try{
+const d=JSON.parse(e.data);
+
+if(d.type==='reading'){
+$('reading').textContent=d.text||'';
+$('readingState').textContent='Đang xem bói';
+}
+else if(d.type==='gift'){
+log('Nhận quà từ '+(d.nickname||'khách TikTok'));
+$('giftCount').textContent=d.giftCount??$('giftCount').textContent;
+}
+else if(d.type==='queue'){
+refresh();
+}
+}catch(_){}
+};
+
+es.onerror=()=>{};
+}catch(_){}
+</script>
+
+</body>
+</html>
