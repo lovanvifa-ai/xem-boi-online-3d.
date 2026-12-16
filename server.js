@@ -11,7 +11,8 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 const USERNAME = process.env.TIKTOK_USERNAME || "vitieubao2012";
 const AUTO_CONNECT = process.env.AUTO_CONNECT !== "false";
-
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -95,7 +96,7 @@ function hasAny(text, words) {
   return words.some(word => text.includes(normalize(word)));
 }
 
-function makeAIAnswer(name, question) {
+function makeRuleAnswer (name, question)
   const q = normalize(question);
   const guest = cleanText(name, 50) || "con";
 
@@ -210,8 +211,78 @@ function makeAIAnswer(name, question) {
   return `${guest}, thầy đã nhận được câu hỏi: "${cleanText(question, 160)}". Nhưng thầy chưa xác định được con đang muốn hỏi về điều gì. Con nói rõ hơn giúp thầy nhé: con muốn hỏi về tình duyên, tiền bạc, công việc, học tập, gia đình hay một chuyện cụ thể khác? Thầy chờ con chia sẻ thêm!`;
 }
 
+// =================================== 
+}
 // ===================================
-// CHÀO KHÁCH VÀ QUÀ TẶNG
+// GOOGLE GEMINI AI
+// ===================================
+
+async function makeAIAnswer(name, question) {
+  try {
+    if (!GEMINI_API_KEY) {
+      return {
+        answer: makeRuleAnswer(name, question),
+        aiUsed: false
+      };
+    }
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text: "Bạn là thầy bói vui vẻ trong livestream TikTok. Hãy trả lời bình luận bằng tiếng Việt, thân thiện, dí dỏm, ngắn gọn từ 1 đến 3 câu. Chỉ xem bói giải trí, không khẳng định chắc chắn tương lai, không đưa ra chẩn đoán y tế hay lời khuyên nguy hiểm."
+            }]
+          },
+          contents: [{
+            role: "user",
+            parts: [{
+              text: `Tên khách: ${name}\nCâu hỏi: ${question}`
+            }]
+          }],
+          generationConfig: {
+            maxOutputTokens: 180
+          }
+        }),
+        signal: AbortSignal.timeout(15000)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Gemini API lỗi: " + response.status);
+    }
+
+    const data = await response.json();
+
+    const answer = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!answer) {
+      throw new Error("Gemini không trả về câu trả lời");
+    }
+
+    return {
+      answer: `${name}, ${answer}`,
+      aiUsed: true
+    };
+
+  } catch (error) {
+    console.error("Gemini lỗi:", error.message);
+
+    return {
+      answer: makeRuleAnswer(name, question),
+      aiUsed: false
+    };
+  }
+}// CHÀO KHÁCH VÀ QUÀ TẶNG
 // ===================================
 
 function makeWelcome(name) {
@@ -251,14 +322,16 @@ async function processQueue() {
       renderQueue();
 
       let answer = "";
-
+      let aiUsed = false;
       if (job.kind === "welcome") {
         answer = makeWelcome(job.name);
       } else if (job.kind === "gift") {
         answer = makeGiftFortune(job.name, job.gift, job.count);
       } else if (job.kind === "chat") {
-        answer = makeAIAnswer(job.name, job.comment);
-      }
+  const aiResult = await makeAIAnswer(job.name, job.comment);
+  answer = aiResult.answer;
+  aiUsed = aiResult.aiUsed;
+}
 
       const result = {
         type: "answer",
@@ -267,7 +340,7 @@ async function processQueue() {
         comment: job.comment || "",
         gift: job.gift || "",
         answer,
-        aiUsed: job.kind === "chat",
+       aiUsed: aiUsed, 
         speak: true,
         speechText: answer,
         speech: {
@@ -305,9 +378,9 @@ app.get("/api/health", (req, res) => {
     ok: true,
     service: "xem-boi-online-3d",
     version: "3.0",
-    aiEngine: "javascript-rule-based",
-    aiReady: true,
-    apiKeyRequired: false,
+    aiEngine: GEMINI_API_KEY ? "Google Gemini" : "JavaScript fallback",
+aiReady: Boolean(GEMINI_API_KEY),
+apiKeyRequired: true,
     speechEngine: "browser-speech-synthesis",
     speechKeyRequired: false
   });
@@ -322,10 +395,10 @@ app.get("/api/status", (req, res) => {
     username: USERNAME,
     autoReplyReady: true,
     autoMode,
-    aiReady: true,
-    aiEngine: "javascript-rule-based",
-    apiKeyRequired: false,
-    speechReady: true,
+    
+    saiReady: Boolean(GEMINI_API_KEY),
+aiEngine: GEMINI_API_KEY ? "Google Gemini" : "JavaScript fallback",
+apiKeyRequired: true,peechReady: true,
     speechKeyRequired: false
   });
 });
@@ -570,7 +643,7 @@ async function startTikTok() {
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
   console.log("TikTok:", USERNAME);
-  console.log("JavaScript AI: READY - NO API KEY");
+  console.log("Gemini AI:", GEMINI_API_KEY ? "API KEY CONFIGURED" : "NO API KEY");
   console.log("Vietnamese browser speech: READY");
 
   if (AUTO_CONNECT) {
