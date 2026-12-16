@@ -96,7 +96,7 @@ function hasAny(text, words) {
   return words.some(word => text.includes(normalize(word)));
 }
 
-function makeRuleAnswer (name, question)
+function makeRuleAnswer (name, question) {
   const q = normalize(question);
   const guest = cleanText(name, 50) || "con";
 
